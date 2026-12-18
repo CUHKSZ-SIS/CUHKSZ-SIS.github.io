@@ -2646,6 +2646,21 @@ function showWelcomeStep(index) {
   const original = dialog.querySelector('[data-clear], #transcript-cancel');
   original.replaceWith(skip);
   const title = dialog.querySelector('h2');
+  if (dialog.id === 'transcript-dialog' && language === 'zh') {
+    const note = dialog.querySelector('.dialog-note');
+    const originalTitle = title.textContent;
+    const originalNote = [...note.childNodes];
+    dialog.classList.add('transcript-welcome');
+    title.textContent = '导入成绩单PDF以批量记录你学过的课程';
+    const privacy = document.createElement('strong');
+    privacy.textContent = '你的个人信息和成绩不会被提取并记录，阅后即焚';
+    note.replaceChildren('离线程序会按照课程代码关键字自动提取成绩单PDF中你修读过的课程，', privacy, '，请放心我们不会获取你的个人隐私。');
+    dialog.addEventListener('close', () => {
+      dialog.classList.remove('transcript-welcome');
+      title.textContent = originalTitle;
+      note.replaceChildren(...originalNote);
+    }, {once:true});
+  }
   const progress = document.createElement('small');
   progress.textContent = ' · ' + (index + 1) + '/3';
   title.append(progress);
