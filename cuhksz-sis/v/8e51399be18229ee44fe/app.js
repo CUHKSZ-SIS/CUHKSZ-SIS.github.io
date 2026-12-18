@@ -17,7 +17,7 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
     before: '此课的先修', concurrent: '此课的共修', after: '后续课程', coAfter: '将此课列为共修的课程',
     linked: '已关联课程', noLinks: '暂无已记录的课程关联', close: '关闭课程面板',
     details: '打开课程详情', rules: '完整课程条件', issues: '需核对的条件',
-    hint: '滚轮缩放 · 拖动平移 · 点选课程查看上下游',
+    hint: '滚轮缩放 · 拖动平移 · 点选课程查看路径 · 在侧栏打开详情',
     note: '依赖取自现有 SIS 大纲。点击先修或共修图例可隐藏对应连线，选中课程查看具体条件。',
     selected: '已聚焦', empty: '这个修读计划还没有课程数据', overview: '课程与关系',
     zoom: '缩放比例', minimap: '全图导航', prerequisiteOriginal: '先修原文', corequisiteOriginal: '共修原文',
@@ -128,8 +128,16 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
   const visibleKinds = new Set(['prerequisite', 'corequisite']);
   const legend = make('div', 'sg-legend');
   for (const kind of ['required', 'elective', 'external']) {
-    const item = make('span', 'sg-legend-item');
+    const item = make('span', 'sg-legend-item sg-category-key');
     item.append(make('i', 'sg-swatch sg-swatch-' + kind), make('span', '', words[kind]));
+    legend.append(item);
+  }
+  for (const [kind,label] of [
+    ['before', zh ? '前继课程' : 'Upstream'], ['current', zh ? '当前课程' : 'Selected'],
+    ['after', zh ? '后继课程' : 'Downstream'], ['both', zh ? '双向关联' : 'Both directions']
+  ]) {
+    const item = make('span', 'sg-legend-item sg-path-key');
+    item.append(make('i', 'sg-swatch sg-path-' + kind), make('span', '', label));
     legend.append(item);
   }
   for (const kind of ['prerequisite', 'corequisite', 'optional', 'uncertain']) {
@@ -201,7 +209,7 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
   let viewportHeight = 0;
   let fitted = false;
   let suppressClick = false;
-  let linkPressed = false;
+
   let pointerStartNode = null;
   let expandedReturnFocus;
   let resizeFrame;
@@ -469,11 +477,8 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
       group.append(makeSVG('rect', {class: 'sg-node-halo', x: '-5', y: '-5', width: nodeWidth + 10, height: nodeHeight + 10, rx: '23'}));
       group.append(makeSVG('rect', {class: 'sg-node-box', width: nodeWidth, height: nodeHeight, rx: '19'}));
       const codeGroup = makeSVG('g', {class: 'sg-code-group'});
-      if (node.available) {
-        codeGroup.append(makeSVG('rect', {class:'graph-link-bg', x:8, y:5, width:nodeWidth-16, height:39, rx:12}));
-      }
       codeGroup.append(makeSVG('text', {
-        class: 'sg-node-code' + (node.available ? ' graph-link' : ''),
+        class: 'sg-node-code',
         x: nodeWidth / 2, y: 25, 'text-anchor': 'middle', 'dominant-baseline': 'central',
         textLength: nodeWidth - 32, lengthAdjust: 'spacingAndGlyphs',
       }, id));
@@ -655,7 +660,8 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
     const action = make('button', 'sg-course-details', words.details + ' ↗');
     action.type = 'button';
     listen(action, 'click', () => container.dispatchEvent(new CustomEvent('scheme-graph-course', {bubbles: true, detail: {code: node.id}})));
-    panel.append(action, ...renderConditions(node));
+    if (node.available) panel.append(action);
+    panel.append(...renderConditions(node));
     const sections = [
       [words.before, incoming.get(node.id).filter(edge => edge.kind === 'prerequisite'), 'from'],
       [words.concurrent, incoming.get(node.id).filter(edge => edge.kind === 'corequisite'), 'from'],
@@ -676,7 +682,7 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
         button.type = 'button';
         button.append(make('strong', '', other.id), make('span', '', nodeTitle(other)));
         if (edge.optional || edge.uncertain) button.append(make('small', '', edge.uncertain ? words.uncertain : words.optional));
-        listen(button, 'click', () => selectNode(other.id, {center: true}));
+        listen(button, 'click', () => selectNode(other.id));
         item.append(button);
         list.append(item);
       }
@@ -701,18 +707,25 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
 
   function selectNode(id, options = {}) {
     if (id != null && !nodes.has(String(id))) return;
+    const clearing = selectedId && id == null;
     selectedId = id == null ? null : String(id);
     root.classList.toggle('sg-has-selection', Boolean(selectedId));
     focusPill.hidden = !selectedId;
     panel.hidden = !selectedId;
     search.value = '';
     results.hidden = true;
-    let related = new Set();
+    const before = selectedId ? trace(selectedId, 'before') : new Set();
+    const after = selectedId ? trace(selectedId, 'after') : new Set();
+    const related = new Set([...before, ...after]);
+    const direction = (up, down) => up && down ? 'both' : up ? 'before' : down ? 'after' : '';
+
     if (selectedId) {
-      related = new Set([...trace(selectedId, 'before'), ...trace(selectedId, 'after')]);
       renderPanel(nodes.get(selectedId));
     }
     for (const [key, element] of nodeElements) {
+      const path = key === selectedId ? 'current' : direction(before.has(key), after.has(key));
+      element.dataset.path = path;
+      miniElements.get(key).dataset.path = path;
       element.classList.toggle('sg-selected', key === selectedId);
       element.classList.toggle('sg-muted', Boolean(selectedId) && !related.has(key));
       element.classList.remove('sg-search-hit');
@@ -720,11 +733,18 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
       miniElements.get(key).classList.toggle('sg-mini-muted', Boolean(selectedId) && !related.has(key));
     }
     for (const {edge, element} of edgeElements) {
-      const active = !selectedId || related.has(edge.from) && related.has(edge.to);
+      const path = direction(before.has(edge.from) && before.has(edge.to), after.has(edge.from) && after.has(edge.to));
+      element.dataset.path = path;
+      const active = !selectedId || Boolean(path);
       element.classList.toggle('sg-edge-muted', !active);
       element.classList.toggle('sg-edge-selected', Boolean(selectedId) && active);
     }
     status.textContent = selectedId ? selectedId + ' · ' + related.size + ' ' + words.linked : nodes.size + ' ' + words.courses + ' · ' + edges.length + ' ' + words.relations;
+    if (clearing && !options.restore) { resize(false); fitView(); }
+    if (selectedId && !options.center && !options.restore) {
+      resize(false);
+      fitView(related);
+    }
     if (options.center && selectedId) {
       requestAnimationFrame(() => {
         resize(false);
@@ -749,6 +769,8 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
     const matches = tokens.length ? [...nodes.keys()].filter(id => tokens.every(token => searchIndex.get(id).includes(token))) : [];
     const found = new Set(matches);
     for (const [id, element] of nodeElements) {
+      delete element.dataset.path;
+      delete miniElements.get(id).dataset.path;
       element.classList.remove('sg-selected');
       element.classList.toggle('sg-muted', Boolean(tokens.length) && !found.has(id));
       element.classList.toggle('sg-search-hit', found.has(id));
@@ -756,6 +778,7 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
     }
     for (const {element} of edgeElements) {
       element.classList.toggle('sg-edge-muted', Boolean(tokens.length));
+      delete element.dataset.path;
       element.classList.remove('sg-edge-selected');
     }
     results.replaceChildren();
@@ -831,10 +854,6 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
   listen(svg, 'click', event => {
     if (suppressClick) { suppressClick = false; return; }
     const id = event.target.closest('[data-graph-node]')?.getAttribute('data-graph-node');
-    if (id && event.target.closest('.graph-link')) {
-      container.dispatchEvent(new CustomEvent('scheme-graph-course', {detail:{code:id}}));
-      return;
-    }
     selectNode(id ?? null);
   });
   listen(svg, 'dblclick', event => {
@@ -845,9 +864,7 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
     const id = event.target.closest('[data-graph-node]')?.getAttribute('data-graph-node');
     if (!id || !['Enter', ' '].includes(event.key)) return;
     event.preventDefault();
-    if (event.key === 'Enter' && nodes.get(id)?.available) {
-      container.dispatchEvent(new CustomEvent('scheme-graph-course', {detail:{code:id}}));
-    } else selectNode(id, {center: true});
+    selectNode(id);
   });
   listen(viewport, 'keydown', event => {
     if (event.target === search || event.target.closest('button, input')) return;
@@ -887,7 +904,6 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
     viewport.classList.add('sg-panning');
     if (pointerPositions.size === 1) {
       suppressClick = false;
-      linkPressed = Boolean(event.target.closest('.graph-link'));
       pointerStartNode = event.target.closest('[data-graph-node]')?.getAttribute('data-graph-node') || null;
     } else suppressClick = true;
   });
@@ -907,8 +923,7 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
   listen(viewport, 'pointerup', event => {
     if (!pointerPositions.has(event.pointerId)) return;
     if (pointerPositions.size === 1 && !suppressClick) {
-      if (linkPressed) container.dispatchEvent(new CustomEvent('scheme-graph-course', {detail:{code:pointerStartNode}}));
-      else selectNode(pointerStartNode);
+      selectNode(pointerStartNode);
     }
     suppressClick = true;
   });
@@ -956,7 +971,7 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
       for (const button of legend.querySelectorAll('[data-edge-kind]')) button.setAttribute('aria-pressed',String(visibleKinds.has(button.dataset.edgeKind)));
       for (const {edge,element} of edgeElements) element.classList.toggle('sg-edge-hidden',!visibleKinds.has(edge.kind));
       if (root.classList.contains('sg-expanded') !== state.expanded) setExpanded(state.expanded);
-      selectNode(state.selectedId);
+      selectNode(state.selectedId, {restore:true});
       search.value = state.query;
       if (state.query) updateSearch();
       zoom = state.zoom;
