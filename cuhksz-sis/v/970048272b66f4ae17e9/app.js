@@ -1763,7 +1763,7 @@ const dictionaries = {
     feedbackSend: '提交反馈', feedbackSent: '反馈已收到。', feedbackInbox: '反馈收件箱', feedbackEmpty: '暂无反馈。',
     ownerSignIn: '站主登录', visitorRemove: '移除', feedbackArchive: '归档', visitorMore: '加载更多',
     visitorSpam: '请减少重复字符或链接后再提交。', visitorCookies: '请允许本站使用 Cookie 后再提交。',
-    visitorUnavailable: '当前网络无法连接留言服务。课程搜索和排课仍可使用。', visitorLimited: '发送过于频繁或内容重复，请稍后再试。',
+    visitorUnavailable: '课程评价和意见反馈功能需要开梯子使用；其他功能都可用。', visitorLimited: '发送过于频繁或内容重复，请稍后再试。',
     visitorInvalid: '请填写有效内容，正文最多 800 字符。', visitorOffline: '课程评价和反馈可在在线站点使用。',
     settings:'设置', themeColour:'主题色', brightness:'明度', customColour:'自选颜色', explore:'探索', mine:'我的', myProfile:'我的专业', detail:'详情', cart:'购物车', emptyCart:'购物车为空。', timeAxis:'时间', timetable:'模拟课表', undo:'上一步', redo:'下一步', noCompleted:'导入PDF或点击左上角「探索」标记已修读的课程。',
     download: '下载数据库', skip: '前往课程目录', catalogue: '课程目录', searchTitle: '搜索', filters: '筛选',
