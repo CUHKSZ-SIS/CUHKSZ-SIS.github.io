@@ -1150,7 +1150,7 @@ const plannerPalette = [
 ];
 const plannerCopy = {
   zh: {
-    cart: '购物车', emptyCart: '左上角点击「探索」，搜索课程并加入购物车', timetable: '模拟课表',
+    cart: '购物车', emptyCart: '左上角点击「探索」，搜索课程并加入购物车。', timetable: '模拟课表',
     term: '2026–27 第二学期',
     remove: '移出购物车', addSection: '添加班次', schedule: '排入课表',
     colour: '课程颜色', code: '课程代码', title: '课程名称', instructor: '授课老师',
@@ -1161,7 +1161,7 @@ const plannerCopy = {
     drop: '松开即可排入课表', drag: '拖入课表', section: '班次', sections: '个班次',
   },
   en: {
-    cart: 'Shopping cart', emptyCart: 'Choose sections for this term in Search to add them here.', timetable: 'Timetable',
+    cart: 'Shopping cart', emptyCart: 'Add a course to your cart in the catalogue to see it here.', timetable: 'Timetable',
     term: '2026–27 Term 2',
     remove: 'Remove from cart', addSection: 'Add a section', schedule: 'Add to timetable',
     colour: 'Course colour', code: 'Course code', title: 'Course title', instructor: 'Instructor',
@@ -1372,8 +1372,8 @@ function plannerCartMarkup(copy) {
       </div>
     </article>`;
   }).join('');
-  return `<div class="planner-cart-heading"><h2 id="cart-title">${e(copy.cart)}</h2><span class="result-count">${language === 'zh' ? `${grouped.size}门` : `${grouped.size} ${grouped.size === 1 ? 'item' : 'items'}`}</span></div>
-    <div class="planner-cart-list" tabindex="0">${cards || `<p class="planner-cart-empty">${e(copy.emptyCart)}</p>`}</div>`;
+  return `<div class="catalogue-heading personal-heading"><h2 id="cart-title">${e(copy.cart)}</h2><span class="result-count">${e(words().results(grouped.size))}</span></div>
+    <div class="planner-cart-list course-list" tabindex="0">${cards || `<div class="course-empty">${e(copy.emptyCart)}</div>`}</div>`;
 }
 
 function scheduledPlannerItems() {
@@ -1582,6 +1582,7 @@ function renderPlanner() {
   const copy = plannerWords();
   const scroll = cart.querySelector('.planner-cart-list')?.scrollTop || 0;
   const focus = document.activeElement?.dataset.plannerFocus;
+  cart.classList.add('personal-study');
   cart.innerHTML = plannerCartMarkup(copy);
   timetable.innerHTML = plannerCalendarMarkup(copy);
   cart.querySelector('.planner-cart-list').scrollTop = scroll;
