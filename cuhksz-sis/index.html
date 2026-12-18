@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Search CUHK-Shenzhen courses, course outlines and historical class meetings.">
+  <title>CUHKSZ SIS</title>
+  <link rel="stylesheet" href="./v/970048272b66f4ae17e9/styles.css">
+  <script type="module" src="./v/970048272b66f4ae17e9/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#catalogue" data-copy="skip">前往课程目录</a>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <nav class="workspace-switch" aria-label="工作区 / Workspace" data-current="explore">
+        <button type="button" data-workspace="explore" aria-pressed="true" aria-controls="explore" data-copy="explore">探索</button>
+        <button type="button" data-workspace="mine" aria-pressed="false" aria-controls="mine" data-copy="mine">我的</button>
+      </nav>
+      <div class="masthead">
+        <a class="brand" href="./" aria-label="CUHKSZ SIS"><h1>CUHKSZ SIS</h1></a>
+      </div>
+      <div class="top-actions">
+        <div class="workspace-switch language" role="group" data-current="zh" aria-label="语言 / Language">
+          <button type="button" data-lang="zh" aria-pressed="true">中文</button>
+          <button type="button" data-lang="en" aria-pressed="false">EN</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="explore" class="shell workspace" data-view="explore" data-mobile-pane="catalogue">
+    <nav class="nav-panes" aria-label="面板 / Panels"><button type="button" data-pane="filters" data-copy="filters">筛选</button><button type="button" data-pane="catalogue" data-copy="catalogue">课程目录</button><button type="button" data-pane="detail" data-copy="detail">详情</button></nav>
+    <div class="course-browser">
+      <aside id="filters" data-pane-content="filters" class="filters-panel">
+        <section class="panel sidebar-card" aria-labelledby="search-title">
+          <div class="catalogue-heading search-heading">
+            <h2 id="search-title" data-copy="searchTitle">搜索</h2>
+            <div id="search-match-settings" class="match-settings">
+              <button id="search-match-trigger" class="match-trigger" type="button" aria-expanded="false" aria-controls="search-match" data-label="searchMatch" aria-label="匹配方式">!</button>
+              <fieldset id="search-match" class="match-panel" hidden>
+                <legend class="sr-only" data-copy="searchMatch">匹配方式</legend>
+                <label><input type="radio" name="search-match" value="fragment" checked><span data-copy="fragment">片段匹配</span></label>
+                <label><input type="radio" name="search-match" value="whole"><span data-copy="whole">整词匹配</span></label>
+              </fieldset>
+            </div>
+          </div>
+          <div class="search-field">
+            <div class="search-control">
+              <span class="magnifier" aria-hidden="true"></span>
+              <input id="search" type="search" aria-labelledby="search-title" autocomplete="off" placeholder="输入课程号、课程名或教师" disabled>
+            </div>
+          </div>
+          <div class="search-options">
+            <div id="search-field" class="three-way" role="group" data-label="searchField">
+              <span class="segment-thumb" aria-hidden="true"></span>
+              <button type="button" data-field="code" data-copy="fieldCode">搜课程号</button>
+              <button type="button" data-field="title" data-copy="fieldTitle">搜课程名</button>
+              <button type="button" data-field="instructor" data-copy="fieldInstructor">搜教师</button>
+            </div>
+          </div>
+        </section>
+        <section class="panel sidebar-card" aria-labelledby="filters-title">
+          <div class="catalogue-heading">
+            <h2 id="filters-title" data-copy="filters">筛选</h2>
+          </div>
+          <div class="filter-scroll" tabindex="0" aria-labelledby="filters-title">
+          <div id="filter-cards" class="filter-cards">
+            <div class="filter-pair" role="group" data-label="completionFilter" aria-label="修读情况">
+              <div class="filter-group-caption"><span data-copy="completionFilter">修读情况</span></div>
+              <button class="filter-card" type="button" data-filter-group="completion" data-filter-value="completed" aria-pressed="false" aria-controls="course-list"><span data-copy="completed">已修读</span><span class="filter-check" aria-hidden="true">✓</span></button>
+              <button class="filter-card" type="button" data-filter-group="completion" data-filter-value="remaining" aria-pressed="false" aria-controls="course-list"><span data-copy="remaining">未修读</span><span class="filter-check" aria-hidden="true">✓</span></button>
+            </div>
+            <div class="filter-pair" role="group" data-label="requirementFilter" aria-label="课程种类">
+              <div class="filter-group-caption"><span data-copy="requirementFilter">课程种类</span></div>
+              <button class="filter-card" type="button" data-filter-group="requirement" data-filter-value="required" aria-pressed="false" aria-controls="course-list"><span data-copy="requiredCourse">专业必修课</span><span class="filter-check" aria-hidden="true">✓</span></button>
+              <button class="filter-card" type="button" data-filter-group="requirement" data-filter-value="elective" aria-pressed="false" aria-controls="course-list"><span data-copy="electiveCourse">专业选修课</span><span class="filter-check" aria-hidden="true">✓</span></button>
+              <button type="button" class="filter-card next-term" data-filter-group="requirement" data-filter-value="general" aria-pressed="false" aria-controls="course-list"><span data-copy="general">非专业课</span><span class="filter-check" aria-hidden="true">✓</span></button>
+              <select id="general-kind" class="next-term" data-label="general" hidden>
+                <option value="" data-copy="allGeneral">全部非专业课</option>
+                <option value="ge" data-copy="ge">通识</option><option value="cec">CEC</option>
+                <option value="english" data-copy="english">英语</option><option value="other" data-copy="other">其他</option>
+              </select>
+            </div>
+            <div class="filter-pair" role="group" data-label="offeringFilter" aria-label="开课历史">
+              <div class="filter-group-caption"><span data-copy="offeringFilter">开课历史</span></div>
+              <button class="filter-card next-term" type="button" data-filter-group="offering" data-filter-value="next" aria-pressed="false" aria-controls="course-list"><span data-copy="nextTerm">26-27 第二学期有课</span><span class="filter-check" aria-hidden="true">✓</span></button>
+              <button class="filter-card" type="button" data-filter-group="offering" data-filter-value="offered" aria-pressed="true" aria-controls="course-list"><span data-copy="offered">曾开过课</span><span class="filter-check" aria-hidden="true">✓</span></button>
+              <button class="filter-card" type="button" data-filter-group="offering" data-filter-value="never" aria-pressed="false" aria-controls="course-list"><span data-copy="neverOffered">从未开过课</span><span class="filter-check" aria-hidden="true">✓</span></button>
+            </div>
+            <div class="filter-pair eligibility-filter" role="group" data-label="eligibilityFilter" aria-label="你的修读限制">
+              <div class="filter-group-caption"><span data-copy="eligibilityFilter">你的修读限制</span></div>
+              <button class="filter-card" type="button" data-eligibility="eligible" aria-pressed="false" aria-controls="course-list"><span data-copy="eligible">已满足先修</span><span class="filter-check" aria-hidden="true">✓</span></button>
+              <button class="filter-card" type="button" data-eligibility="corequisite" aria-pressed="false" aria-controls="course-list"><span data-copy="corequisiteNeeded">需和某些课共修</span><span class="filter-check" aria-hidden="true">✓</span></button>
+              <button class="filter-card" type="button" data-eligibility="approval" aria-pressed="false" aria-controls="course-list"><span data-copy="approvalNeeded">需交表</span><span class="filter-check" aria-hidden="true">✓</span></button>
+            </div>
+            <div class="filter-pair range-controls" role="group" data-label="numberFilter" aria-label="课程编号范围">
+              <div class="filter-group-caption"><span data-copy="numberFilter">课程编号范围</span></div>
+              <label class="range-card" for="code-min">
+                <span aria-hidden="true">≥</span><span class="sr-only" data-copy="codeMin">课程号最小值</span>
+                <input id="code-min" type="number" min="0" step="1" inputmode="numeric" placeholder="0" aria-controls="course-list" aria-describedby="range-error">
+                <span class="filter-check" aria-hidden="true">✓</span>
+              </label>
+              <label class="range-card" for="code-max">
+                <span aria-hidden="true">≤</span><span class="sr-only" data-copy="codeMax">课程号最大值</span>
+                <input id="code-max" type="number" min="0" step="1" inputmode="numeric" placeholder="9999" aria-controls="course-list" aria-describedby="range-error">
+                <span class="filter-check" aria-hidden="true">✓</span>
+              </label>
+            </div>
+          </div>
+          <p id="range-error" class="input-error" role="status" hidden></p>
+          <section class="subjects" aria-labelledby="subjects-title">
+            <div class="subject-heading">
+              <h3 id="subjects-title" data-copy="subjects">学科类别</h3>
+              <button type="button" data-subject-action="all" data-copy="allSubjects">全选</button>
+              <button type="button" data-subject-action="none" data-copy="noSubjects">全不选</button>
+            </div>
+            <div id="subject-rows"></div>
+          </section>
+          </div>
+        </section>
+      </aside>
+      <section id="catalogue" data-pane-content="catalogue" class="panel catalogue" aria-labelledby="catalogue-title">
+        <div class="catalogue-header">
+          <h2 id="catalogue-title" class="sr-only" data-copy="catalogue">课程目录</h2>
+            <div id="search-display" class="three-way search-display" role="group" aria-label="中栏显示" data-label="displayResults">
+              <span class="segment-thumb" aria-hidden="true"></span>
+              <button type="button" data-display="courses" data-copy="catalogue" aria-controls="course-list" aria-pressed="true">课程目录</button>
+              <button type="button" data-display="teachers" data-copy="instructorDirectory" aria-controls="course-list" aria-pressed="false">教师记录</button>
+            </div>
+          <div class="sort-line">
+            <span id="result-count" class="result-count" aria-live="polite"></span>
+            <label class="sr-only" for="sort" data-copy="sort">排序</label>
+            <select id="sort" disabled></select>
+            <select id="teacher-sort" hidden><option value="surname" data-copy="sortSurname">姓首字母 A–Z</option><option value="given" data-copy="sortGiven">名首字母 A–Z</option><option value="count" data-copy="sortCoursesTaught">开课数量从多到少</option></select>
+          </div>
+        </div>
+        <ul id="course-list" class="course-list" tabindex="0"></ul>
+      </section>
+    </div>
+    <article id="detail" data-pane-content="detail" class="panel detail" aria-labelledby="detail-title" tabindex="0"><p id="detail-title" class="detail-placeholder">请选择课程查看课程详情和开课记录</p></article>
+  </main>
+
+  <main id="mine" class="shell workspace" data-view="mine" tabindex="0" hidden>
+    <div class="personal-overview" id="my-overview">
+      <section class="panel study-profile" aria-labelledby="my-programme">
+        <div class="programme-heading"><h2 id="my-programme" data-copy="myProfile">我的专业</h2>
+          <button type="button" id="programme-info" class="match-trigger" aria-describedby="programme-tip" data-label="myProfile">!</button>
+          <span id="programme-tip" role="tooltip" data-copy="programmeTip"></span>
+        </div>
+        <div class="profile-tools">
+          <button id="year-open" class="plain-button" type="button" aria-haspopup="dialog"></button>
+          <button id="profile-open" class="plain-button" type="button" aria-haspopup="dialog" data-copy="profileAction">选择主辅修</button>
+        </div>
+        <div id="program-buttons"></div>
+      </section>
+      <section class="panel personal-study" aria-labelledby="completed-title">
+        <div class="catalogue-heading personal-heading"><h2 id="completed-title" data-copy="completedTitle">已修读课程</h2><button type="button" id="transcript-open" class="plain-button" data-copy="importPdf" aria-haspopup="dialog">导入成绩单 PDF</button><span id="completed-count" class="result-count"></span></div>
+        <ul id="completed-list" class="course-list" tabindex="0"></ul>
+      </section>
+      <section class="panel personal-study" aria-labelledby="favorites-title">
+        <div class="catalogue-heading personal-heading"><h2 id="favorites-title" data-copy="favorites">已收藏课程</h2><span id="favorites-count" class="result-count"></span></div>
+        <ul id="favorites-list" class="course-list" tabindex="0"></ul>
+      </section>
+      <section class="panel personal-cart" aria-labelledby="cart-title">
+        <h2 id="cart-title" data-copy="cart">购物车</h2>
+        <p data-copy="emptyCart">购物车为空。</p>
+      </section>
+    </div>
+    <div id="height-grip" role="separator" aria-orientation="horizontal" aria-controls="my-overview" aria-valuemin="100" aria-valuemax="180" aria-valuenow="100" tabindex="0" data-label="resizeOverview"></div>
+    <section class="panel timetable-panel" aria-labelledby="timetable-title">
+      <h2 id="timetable-title" data-copy="timetable">模拟课表</h2>
+    </section>
+  </main>
+
+  <div id="slot-actions" popover="auto" role="dialog">
+    <button type="button" id="slot-remove" data-copy="unschedule">从「模拟课表」中移除</button>
+    <button type="button" id="slot-details" data-copy="slotDetails">查看课程详情</button>
+  </div>
+  <dialog id="zoom-dialog" aria-labelledby="zoom-title">
+    <header><strong id="zoom-title" data-copy="timetable">模拟课表</strong>
+      <div id="zoom-fields"></div>
+      <button type="button" id="zoom-language">EN</button>
+      <button type="button" data-zoom="out" data-label="zoomOut">−</button>
+      <button type="button" data-zoom="reset">100%</button>
+      <button type="button" data-zoom="in" data-label="zoomIn">+</button>
+      <button type="button" class="plain-button" id="save-image" data-copy="saveImage">下载图片</button>
+      <button type="button" id="zoom-close" data-label="close">×</button>
+    </header>
+    <div id="zoom-stage"><canvas width="2400" height="2000" data-label="timetable" role="img"></canvas></div>
+  </dialog>
+  <dialog id="transcript-dialog" aria-labelledby="transcript-title">
+    <div class="dialog-heading"><h2 id="transcript-title" data-copy="importPdf"></h2><button id="transcript-close" class="close-button" type="button" data-label="close">×</button></div>
+    <p class="dialog-note"><strong data-copy="pdfMethod"></strong><span data-copy="pdfProcess"></span><strong data-copy="pdfDiscard"></strong><span data-copy="pdfPrivacy"></span></p>
+    <input hidden type="file" accept=".pdf,application/pdf" id="transcript-file">
+    <button type="button" class="plain-button" id="transcript-select" data-copy="choosePdf"></button>
+    <p id="transcript-status" role="status"></p>
+    <div id="transcript-list"></div>
+    <div class="scheme-actions"><button id="transcript-cancel" type="button" class="plain-button" data-copy="pdfCancel"></button>
+    <button type="button" id="transcript-confirm" class="primary-button" disabled data-copy="confirmPdf"></button></div>
+  </dialog>
+  <dialog id="year-dialog" aria-labelledby="year-title">
+    <form id="year-form">
+      <div class="dialog-heading"><h2 id="year-title" data-copy="cohort">入学年份</h2><button type="button" class="close-button" data-label="close" data-dismiss>×</button></div>
+      <div class="dialog-field"><select id="cohort-select" data-label="cohort">
+        <option value="" data-copy="chooseCohort">请选择入学年份</option>
+        <option>2023</option><option>2024</option><option>2025</option><option>2026</option><option>2027</option>
+      </select></div>
+      <div class="scheme-actions"><button type="button" class="plain-button" data-clear data-copy="clearChoice">清空</button><button class="primary-button" type="submit" data-copy="saveProfile">保存选择</button></div>
+    </form>
+  </dialog>
+  <dialog id="profile-dialog" aria-labelledby="profile-title">
+    <form id="profile-form">
+      <div class="dialog-heading"><h2 id="profile-title" data-copy="profileAction">选择主辅修</h2><button id="profile-close" type="button" class="close-button" data-label="close" data-dismiss>×</button></div>
+      <div class="programme-jump">
+        <button type="button" data-jump="major" class="plain-button" data-copy="major">主修</button>
+        <button type="button" data-jump="minor" class="plain-button" data-copy="minor">辅修</button>
+      </div>
+      <div id="program-select"></div>
+      <div class="scheme-actions"><button type="button" class="plain-button" data-clear data-copy="clearChoice">清空</button><button class="primary-button" id="profile-save" type="submit" data-copy="saveProfile">保存选择</button></div>
+    </form>
+  </dialog>
+  <dialog id="scheme-dialog" aria-labelledby="scheme-title">
+    <div class="dialog-heading"><h2 id="scheme-title"></h2><button type="button" class="close-button" data-label="close" data-dismiss>×</button></div>
+    <button type="button" id="scheme-membership" class="plain-button"></button>
+    <div id="scheme-content"></div>
+  </dialog>
+
+  <div id="completion-tip" role="tooltip" popover="manual" data-copy="completionTip"></div>
+  <footer class="shell footer">
+    <div class="footer-tools">
+      <div class="history-actions" role="group" aria-label="历史 / History">
+        <button type="button" id="undo" data-label="undo" aria-label="上一步" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 3 10l5 5M3 10h10a6 6 0 0 1 0 12" transform="translate(1 -2)"/></svg><span data-copy="undo">上一步</span></button>
+        <button type="button" id="redo" data-label="redo" aria-label="下一步" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 5 5 5-5 5m5-5H11a6 6 0 0 0 0 12" transform="translate(-1 -2)"/></svg><span data-copy="redo">下一步</span></button>
+      </div>
+
+    </div>
+    <span class="source-notice" data-copy="source">所有信息不保证真实性，仅供参考。信息通过sis.cuhk.edu.cn网页界面逐项搜索整理，未使用非法黑客手段。未经授权，请勿向他人尤其是校外无关人员传播。</span>
+    <div class="footer-controls">
+    <button id="settings-open" class="settings-button" type="button" aria-haspopup="dialog" data-label="settings" aria-label="设置">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 3 .6-1h3.8l.6 2.2 1.8 1 2.2-.6 1.9 3.3-1.6 1.6v2.1l1.6 1.6-1.9 3.3-2.2-.6-1.8 1-.6 2.2h-3.8l-.6-2.2-1.8-1-2.2.6-1.9-3.3 1.6-1.6V9.5L3.6 7.9l1.9-3.3 2.2.6 1.8-1Z" transform="translate(0 1)"/><circle cx="12" cy="11.7" r="3.1"/></svg>
+    </button>
+    </div>
+  </footer>
+  <dialog id="feedback-dialog" class="feedback-dialog" aria-labelledby="feedback-title">
+    <div class="dialog-heading">
+      <h2 id="feedback-title" data-copy="feedback">意见反馈</h2>
+      <button id="feedback-close" type="button" class="close-button" data-label="close" aria-label="关闭">×</button>
+    </div>
+    <form id="feedback-form" class="visitor-form">
+      <p id="feedback-context" class="visitor-note" hidden></p>
+      <label for="feedback-body" data-copy="feedbackMessage">问题或建议</label>
+      <textarea id="feedback-body" name="body" maxlength="800" rows="4" required aria-describedby="feedback-note feedback-count"></textarea>
+      <p class="visitor-note" id="feedback-note" data-copy="feedbackPrivate">反馈内容仅站主可见。</p>
+      <output class="visitor-count" id="feedback-count" for="feedback-body">0 / 800</output>
+      <label for="feedback-contact" data-copy="feedbackContact">联系邮箱（选填）</label>
+      <input id="feedback-contact" name="contact" type="email" maxlength="120" autocomplete="email">
+      <input name="website" tabindex="-1" autocomplete="off" hidden>
+      <div class="visitor-actions"><button class="primary-button" type="submit" data-copy="feedbackSend">提交反馈</button><span role="status" class="visitor-status"></span></div>
+    </form>
+    <div class="visitor-actions feedback-management">
+      <a id="feedback-sign-in" class="visitor-link" target="_top" data-copy="ownerSignIn">站主登录</a>
+      <button id="feedback-inbox-open" class="plain-button" type="button" data-copy="feedbackInbox" hidden>反馈收件箱</button>
+    </div>
+    <section id="feedback-inbox" hidden>
+      <h3 data-copy="feedbackInbox">反馈收件箱</h3>
+      <div class="visitor-list" data-kind="feedback"></div>
+    </section>
+  </dialog>
+  <dialog id="map-dialog" aria-labelledby="map-heading">
+    <div class="dialog-heading"><h2 id="map-heading"></h2><button class="close-button" data-label="close" type="button" data-close>×</button></div>
+    <div id="embedded-map"></div>
+  </dialog>
+  <dialog id="theme-settings" aria-labelledby="settings-title">
+    <div class="dialog-heading"><h2 id="settings-title" data-copy="settings"></h2><button type="button" class="close-button" data-label="close" data-close>×</button></div>
+    <h2 id="theme-title" data-copy="themeColour">主题色</h2>
+    <div id="theme-presets"></div>
+    <div class="colour-tools">
+      <div id="colour-wheel" aria-hidden="true"><i></i></div>
+      <div class="colour-fields">
+        <label for="colour-value" data-copy="brightness">明度</label>
+        <input id="colour-value" type="range" min="0" max="100" step="1">
+        <label for="theme-custom" data-copy="customColour">自选颜色</label>
+        <div class="colour-sample"><input id="theme-custom" type="color" value="#5a4acb"><output for="theme-custom" id="theme-hex"></output></div>
+      </div>
+    </div>
+    <div class="settings-list">
+      <a href="./database.sqlite3" download data-copy="download"></a>
+      <button type="button" id="feedback-open" data-copy="feedback"></button>
+      <button type="button" id="clear-local" aria-describedby="clear-tip" data-copy="clearLocal"></button>
+      <p id="clear-tip" role="tooltip" data-copy="clearTip"></p>
+    </div>
+  </dialog>
+  <dialog id="clear-dialog" aria-labelledby="clear-heading">
+    <h2 id="clear-heading" data-copy="clearLocal"></h2>
+    <p data-copy="clearTip"></p>
+    <div class="scheme-actions"><button type="button" class="plain-button" data-close data-copy="pdfCancel"></button>
+      <button type="button" class="primary-button" id="clear-confirm" data-copy="clearChoice"></button></div>
+  </dialog>
+</body>
+</html>
