@@ -1752,7 +1752,7 @@ const dictionaries = {
     pdfMethod: '离线确定性程序', pdfProcess: '按照课程代码关键词提取你的课程，', pdfDiscard: '原pdf阅后即焚', pdfPrivacy: '，不会传入网站或保留在你的浏览器数据中，故不会侵犯你的个人敏感信息。待你确认识别无误后方可导入。', graphLink: '查看课程关系图',
     pdfBusy: '正在本机识别…', pdfError: '未识别到可导入的课程。请选择教务系统下载的、可复制文字的未加密 PDF（最多 30 MB）。',
     pdfCheck: (n,total) => `识别出 ${total} 门课，已选 ${n} 门。请核对课号和课名。`,
-    pdfExclude: '我没修毕这门课', pdfInclude: '重新选中', pdfSaveError:'浏览器未能保存，请检查本地存储权限。', pdfDone:n=>`已新增 ${n} 门已修读课程`, pdfExisting:'已记录',
+    pdfExclude: '识别有误，我要删掉', pdfInclude: '重新选中', pdfSaveError:'浏览器未能保存，请检查本地存储权限。', pdfDone:n=>`已新增 ${n} 门已修读课程`, pdfExisting:'已记录',
     programmeTip: '这是在模拟你的专业规划，可选多个主修辅修，可随时更换、清空，这只会影响到本网站的课程搜索界面展示的标签。',
     removeTaken: '移出已修读', zoomOut: '缩小', zoomIn: '放大', saveImage: '下载图片',
     allStreams: '全部方向', streamFilter: '按方向筛选课程', minimum: '至少', major: '主修', minor: '辅修', clearChoice: '清空', needYear: '请选择入学年份以查看适用的修读计划。', noProgram: '尚未选择主修或辅修', pool: '必选组', chooseN: '选', schemeMissing: '课程目录暂未收录',
