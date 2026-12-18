@@ -4186,42 +4186,60 @@ function showRecognizedCourses(rows) {
   updateTranscriptCount();
 }
 
+function transcriptError(reason) {
+  const messages = {
+    size:['文件超过 30 MB，请选择较小的 PDF。','Choose a PDF up to 30 MB.'],
+    pages:['PDF 超过 100 页。','The PDF exceeds 100 pages.'],
+    password:['PDF 需要密码，请选择无需密码的原件。','Choose a PDF that does not need a password.'],
+    invalid:['文件不是有效的 PDF，请重新下载。','Invalid PDF. Download it again.'],
+    text:['未读到文字层，暂不支持图片扫描件。请使用教务系统下载的原始 PDF。','No readable text. Use the original PDF, not an image scan.'],
+    excluded:['识别出的课程均为 F 或 W，无可导入课程。','All recognized courses have F or W grades.'],
+    layout:['已读到文字，但未匹配课程行。请使用教务系统原始 PDF，避免打印转存。','Text found but no course rows matched. Use the original SIS PDF.'],
+    worker:['本机解析器未能启动，请检查网络并刷新页面后重试。','Could not start the local reader. Check the connection and reload.'],
+    browser:['本机 PDF 解析器遇到兼容性错误，请更新浏览器后重试。','PDF compatibility error. Update your browser and retry.'],
+    timeout:['本机解析超过 45 秒，请重试。','Local parsing timed out after 45 seconds. Please retry.'],
+    read:['本机读取 PDF 失败，请重新下载原件后重试。','Could not read this PDF locally. Download the original again.']
+  };
+  return (messages[reason] || messages.read)[language === 'zh' ? 0 : 1];
+}
+
 function readTranscript(file) {
   resetTranscript();
   const copy = words();
   if (!file || file.size > 30 * 1024 * 1024) {
-    transcriptStatus.textContent = copy.pdfError;
+    transcriptStatus.textContent = transcriptError('size');
     return;
   }
   transcriptStatus.textContent = copy.pdfBusy;
   let parserUrl;
   let worker;
   let timer;
-  stopReading = () => {
+  const cancel = stopReading = () => {
     clearTimeout(timer);
     worker?.terminate();
     if (parserUrl) URL.revokeObjectURL(parserUrl);
     stopReading = null;
   };
-  const finish = rows => {
-    stopReading();
+  const finish = (rows, reason) => {
+    if (stopReading !== cancel) return;
+    cancel();
     if (rows?.length) showRecognizedCourses(rows);
-    else transcriptStatus.textContent = copy.pdfError;
+    else transcriptStatus.textContent = transcriptError(reason);
   };
   try {
     if (typeof transcriptParser !== 'undefined') {
       const script = Uint8Array.from(atob(transcriptParser), ch => ch.charCodeAt(0));
       parserUrl = URL.createObjectURL(new Blob([script], {type:'text/javascript'}));
     }
-    worker = new Worker(parserUrl || './v/' + archiveVersion + '/transcript-worker.js');
+    worker = new Worker(parserUrl || './v/' + archiveVersion + '/transcript-local.js');
     worker.onmessage = event => {
-      if (Object.hasOwn(event.data, 'courses')) finish(event.data.courses);
+      if (Object.prototype.hasOwnProperty.call(event.data, 'courses')) finish(event.data.courses, event.data.reason);
     };
-    worker.onerror = () => finish(null);
-    timer = setTimeout(() => finish(null), 45000);
+    worker.onerror = () => finish(null, "worker");
+    timer = setTimeout(() => finish(null, "timeout"), 45000);
     worker.postMessage({file});
   } catch {
-    finish(null);
+    finish(null, "worker");
   }
 }
 
