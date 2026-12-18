@@ -836,10 +836,9 @@ button.requirement-tag:hover { text-decoration:underline; text-underline-offset:
 
 @media (min-width: 40.001rem) { .personal-overview > section { height: calc(clamp(20rem, 45vh, 28rem) * var(--overview-height, 1)); } }
 .personal-cart { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
-.planner-cart-heading { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
-.planner-cart-heading h2 { margin: 0; }
-.planner-cart-list { margin-top: .55rem; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior-y: auto; padding: .15rem .15rem .2rem; border-radius: 1rem; scrollbar-color: #c8cbe5 transparent; }
-.personal-cart .planner-cart-empty { margin: 1rem .1rem .5rem; font-size: .86rem; line-height: 1.55; }
+.personal-cart.personal-study { padding: 0; }
+.planner-cart-list.course-list { overscroll-behavior: auto; }
+.planner-cart-list:has(.planner-cart-course) { padding-top: .15rem; }
 .planner-cart-course { margin-bottom: .7rem; padding: .7rem; background: rgba(var(--course-rgb), .12); border: 1px solid rgba(var(--course-rgb), .44); border-radius: 1.15rem; }
 .planner-cart-course:last-child { margin-bottom: 0; }
 .planner-cart-course-heading { display: flex; justify-content: space-between; align-items: center; gap: .4rem; }
