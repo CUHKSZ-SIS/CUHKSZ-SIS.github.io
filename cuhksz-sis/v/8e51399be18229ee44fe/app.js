@@ -1904,7 +1904,7 @@ const rangePresets = [['0','4999','0–4999','undergraduateRange'],['5000','','5
 
 const filterCards = $('#filter-cards');
 const filters = { completion: '', requirement: '', offering: 'offered', eligibility: [] };
-let profilePrompted = false;
+const welcomeKey = 'cuhksz-sis-welcome-v1';
 const locationState = new URL(location.href);
 let workspaceMode = locationState.searchParams.get('workspace') === 'mine' ? 'mine' : 'explore';
 const profileKey = 'cuhksz-sis-profile-v1';
@@ -2486,7 +2486,30 @@ function officialLink(rule) {
 
 const yearDialog = $('#year-dialog');
 const schemeDialog = $('#scheme-dialog');
-let firstSelection = false;
+const welcomeDialogs = [yearDialog, profileDialog, $('#transcript-dialog')];
+function showWelcomeStep(index) {
+  const dialog = welcomeDialogs[index];
+  const skip = document.createElement('button');
+  skip.type = 'button';
+  skip.className = 'plain-button';
+  skip.textContent = language === 'zh' ? '跳过' : 'Skip';
+  const original = dialog.querySelector('[data-clear], #transcript-cancel');
+  original.replaceWith(skip);
+  const title = dialog.querySelector('h2');
+  const progress = document.createElement('small');
+  progress.textContent = ' · ' + (index + 1) + '/3';
+  title.append(progress);
+  skip.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => {
+    skip.replaceWith(original);
+    progress.remove();
+    if (index < 2) showWelcomeStep(index + 1);
+    else writeLocal(welcomeKey, true);
+  }, {once:true});
+  if (index === 0) openYear();
+  else if (index === 1) openProfile();
+  else $('#transcript-open').click();
+}
 
 function renderPrograms() {
   const copy = words();
@@ -2530,9 +2553,7 @@ function saveProfile(change) {
   recordAction();
 }
 
-function openYear(first = false) {
-  profilePrompted = true;
-  firstSelection = first;
+function openYear() {
   cohortSelect.value = profile?.entry_year ?? '';
   yearDialog.showModal();
 }
@@ -2687,7 +2708,6 @@ $('#year-form').addEventListener('submit', event => {
   event.preventDefault();
   saveProfile({entry_year: Number(cohortSelect.value) || null});
   yearDialog.close();
-  if (firstSelection && profile.entry_year) openProfile();
 });
 $('#profile-form').addEventListener('submit', event => {
   event.preventDefault();
@@ -3942,7 +3962,7 @@ $('#clear-confirm').addEventListener('click', () => {
     filters:{completion:'', requirement:'', offering:'offered'},
     feature:{...state.feature, eligibility:[]}, filterHistory:false, selectedTerm:'', termOrder:'newest'});
   try {
-    for (const key of [profileKey,completedKey,favoritesKey,plannerStorageKey]) localStorage.removeItem(key);
+    for (const key of [profileKey,completedKey,favoritesKey,plannerStorageKey,welcomeKey]) localStorage.removeItem(key);
   } catch { /* Storage is disabled in this browser. */ }
   $('#clear-dialog').close();
   $('#theme-settings').close();
@@ -4112,7 +4132,7 @@ setMobilePane('explore',selected || selectedInstructor ? 'detail' : 'catalogue')
 showWorkspace(workspaceMode);
 applyLanguage();
 if (manageOnReturn) void openFeedback(true);
-else if (!profile) openYear(true);
+else if (!profile && !readLocal(welcomeKey, false) && !completed.size && !favorites.size) showWelcomeStep(0);
 const catalogRequest = readJson(online ? '/api/search' : '/api/catalog').then(async (archive) => {
   courses = archive.courses;
   indexCourses();
@@ -4138,11 +4158,11 @@ const programsRequest = readJson(online ? '/api/program-index' : '/api/programs'
   renderProfile();
   renderList();
   renderDetail();
-  if (!profile && !profilePrompted && !manageOnReturn) openYear(true);
 }).catch(() => { programError = true; renderProfile(); renderPrograms(); });
 lastState = captureAppState();
-await Promise.all([catalogRequest, programsRequest]);
-if (!undoStates.length && !redoStates.length) lastState = captureAppState();
+Promise.all([catalogRequest, programsRequest]).then(() => {
+  if (!undoStates.length && !redoStates.length) lastState = captureAppState();
+});
 
 const transcriptDialog = $('#transcript-dialog');
 const transcriptFile = $('#transcript-file');
