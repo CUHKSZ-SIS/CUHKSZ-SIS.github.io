@@ -117,9 +117,9 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
     tools.append(button);
     return button;
   }
-  tool(words.zoomOut, '−', () => zoomAt(1 / 1.6));
+  tool(words.zoomOut, '−', () => zoomAt(1 / 1.85));
   const zoomLabel = tool(words.fit, '100%', () => fitView());
-  tool(words.zoomIn, '+', () => zoomAt(1.6));
+  tool(words.zoomIn, '+', () => zoomAt(1.85));
   tool(words.fit, '⊡', () => fitView());
   const fullButton = tool(words.expand, '⤢', () => setExpanded(!root.classList.contains('sg-expanded')));
   fullButton.setAttribute('aria-pressed', 'false');
@@ -210,7 +210,7 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
   container.replaceChildren(root);
 
   const nodeWidth = 218;
-  const nodeHeight = 100;
+  const nodeHeight = 84;
   const layerGap = 124;
   const rowGap = 38;
   const positions = new Map();
@@ -255,7 +255,7 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
     connected.sort((a, b) => b.length - a.length || collator.compare(a[0], b[0]));
     const standalone = groups.filter(group => group.length === 1 && !incoming.get(group[0]).length && !outgoing.get(group[0]).length).flat();
     standalone.sort((a, b) => collator.compare(a, b));
-    const charts = connected.map(layoutComponent);
+    const charts = connected.map(ids => layoutComponent(ids));
     const showLayers = dense && charts.length && new Set([...charts[0].bands.values()].map(b=>b.rank)).size > 1;
     const targetWidth = Math.max(4 * (nodeWidth + layerGap) - layerGap, ...charts.map(chart => chart.width));
     let x = 32;
@@ -300,23 +300,36 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
     worldHeight = Math.max(260, lastBottom + 32);
   }
 
-  function layoutComponent(ids) {
+  function layoutComponent(ids, focus = null) {
+    const links = focus ? focus.links : edges;
+    const allowed = focus && new Set(links);
     const included = new Set(ids);
     const parent = new Map(ids.map(id => [id, id]));
     function find(id) {
       if (parent.get(id) !== id) parent.set(id, find(parent.get(id)));
       return parent.get(id);
     }
-    for (const edge of edges) {
+    for (const edge of links) {
       if (edge.kind === 'corequisite' && !edge.uncertain && included.has(edge.from) && included.has(edge.to)) parent.set(find(edge.to), find(edge.from));
     }
     const arcs = new Map();
     for (const id of ids) if (!arcs.has(find(id))) arcs.set(find(id), new Set());
-    for (const edge of edges) {
+    for (const edge of links) {
       if (edge.kind !== 'prerequisite' || edge.uncertain || !included.has(edge.from) || !included.has(edge.to)) continue;
       const from = find(edge.from);
       const to = find(edge.to);
       if (from !== to) arcs.get(from).add(to);
+    }
+    // Place ancestors before the pivot, descendants after it, including links
+    // with uncertain conditions. These ordering constraints are never drawn.
+    if (focus) {
+      const pivot = find(focus.id);
+      for (const id of ids) {
+        const key = find(id);
+        if (key === pivot) continue;
+        if (focus.before.has(id)) arcs.get(key).add(pivot);
+        if (focus.after.has(id)) arcs.get(pivot).add(key);
+      }
     }
     const visitIndex = new Map();
     const low = new Map();
@@ -380,7 +393,7 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
     orderedColumns.forEach(indexColumn);
     const pairs = new Map();
     for (const id of ids) for (const edge of outgoing.get(id)) {
-      if (edge.uncertain || edge.kind !== 'prerequisite' || rankById.get(id) === rankById.get(edge.to)) continue;
+      if ((allowed && !allowed.has(edge)) || edge.uncertain || edge.kind !== 'prerequisite' || rankById.get(id) === rankById.get(edge.to)) continue;
       const key = rankById.get(id) + ':' + rankById.get(edge.to);
       if (!pairs.has(key)) pairs.set(key, []);
       pairs.get(key).push(edge);
@@ -407,7 +420,7 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
           let sum = .15*order.get(id), weight = .15;
           for (const edge of (forward ? incoming : outgoing).get(id)) {
             const other = forward ? edge.from : edge.to;
-            if (edge.uncertain || rankById.get(id) === rankById.get(other)) continue;
+            if ((allowed && !allowed.has(edge)) || edge.uncertain || rankById.get(id) === rankById.get(other)) continue;
             const w = 1 / Math.abs(rankById.get(id)-rankById.get(other));
             sum += w*order.get(other);
             weight += w;
@@ -424,7 +437,21 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
     const points = new Map();
     const bands = new Map();
     // Keep each rank compact and place neighbouring courses at similar heights.
-    const maximumRows = Math.max(5, Math.ceil(Math.sqrt(ids.length * .95)));
+    let maximumRows = Math.max(5, Math.ceil(Math.sqrt(ids.length * .95)));
+    if (focus) {
+      let bestScale = -1;
+      const tallest = Math.max(...orderedColumns.map(col => col.length));
+      for (let rows = 1; rows <= tallest; rows++) {
+        let w = -layerGap, h = 0;
+        for (const col of orderedColumns) {
+          const across = Math.ceil(col.length / rows);
+          w += across*(nodeWidth+38)-38+layerGap;
+          h = Math.max(h, Math.ceil(col.length/across)*(nodeHeight+rowGap)-rowGap);
+        }
+        const scale = Math.min(focus.width/(w+60), focus.height/(h+60));
+        if (scale >= bestScale) { bestScale = scale; maximumRows = rows; }
+      }
+    }
     const span = column => Math.ceil(column.length / maximumRows);
     const rowsInLayer = column => Math.ceil(column.length / span(column));
     const height = Math.max(...orderedColumns.map(rowsInLayer)) * (nodeHeight + rowGap) - rowGap;
@@ -445,26 +472,10 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
   }
 
   const measure = doc.createElement('canvas').getContext('2d');
-  function titleLines(text) {
-    if (measure) measure.font = '13px Inter, Arial, sans-serif';
-    const widthOf = value => measure ? measure.measureText(value).width : value.length * 8;
-    const lines = [];
-    let line = '';
-    const tokens = zh ? [...text] : text.split(/(\s+)/);
-    for (const token of tokens) {
-      if (line && widthOf(line + token) > nodeWidth - 32) {
-        lines.push(line.trim());
-        line = '';
-      }
-      line += token;
-    }
-    if (line.trim()) lines.push(line.trim());
-    if (lines.length > 2) {
-      let last = lines[1];
-      while (last && widthOf(last + '…') > nodeWidth - 32) last = last.slice(0, -1);
-      return [lines[0], last + '…'];
-    }
-    return lines;
+  function codeSize(id) {
+    if (!measure) return id.length > 7 ? 35 : 40;
+    measure.font = '750 42px Inter, Arial, sans-serif';
+    return Math.min(42, Math.floor(42 * (nodeWidth-26) / measure.measureText(id).width));
   }
 
   function roundPath(points) {
@@ -563,23 +574,11 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
       group.append(makeSVG('title', {}, [id, nodeTitle(node), words[node.kind], ...issuesFor(node)].join('\n')));
       group.append(makeSVG('rect', {class: 'sg-node-halo', x: '-5', y: '-5', width: nodeWidth + 10, height: nodeHeight + 10, rx: '23'}));
       group.append(makeSVG('rect', {class: 'sg-node-box', width: nodeWidth, height: nodeHeight, rx: '19'}));
-      const codeGroup = makeSVG('g', {class: 'sg-code-group'});
-      codeGroup.append(makeSVG('text', {
-        class: 'sg-node-code',
-        x: nodeWidth / 2, y: 25, 'text-anchor': 'middle', 'dominant-baseline': 'central',
-        textLength: nodeWidth - 32, lengthAdjust: 'spacingAndGlyphs',
+      group.append(makeSVG('text', {
+        class: 'sg-node-code', x: nodeWidth/2, y: nodeHeight/2,
+        'text-anchor':'middle', 'dominant-baseline':'central',
+        'font-size':codeSize(id)
       }, id));
-      group.append(codeGroup);
-      const lines = titleLines(nodeTitle(node));
-      lines.forEach((line, index) => group.append(makeSVG('text', {
-        class: 'sg-node-title', x: nodeWidth / 2, 'text-anchor': 'middle', y: 59 + index * 16
-      }, line)));
-      group.append(makeSVG('text', {class: 'sg-node-kind', x: nodeWidth / 2, y: 92, 'text-anchor': 'middle'}, words[node.kind]));
-      if (issuesFor(node).length) {
-        const mark = makeSVG('g', {class: 'sg-node-issue', transform: `translate(${nodeWidth - 9} 9)`});
-        mark.append(makeSVG('circle', {r: '9'}), makeSVG('text', {'text-anchor': 'middle', y: '4'}, '!'));
-        group.append(mark);
-      }
       listen(group,'pointerenter',event => {
         if (event.pointerType === 'mouse' && !pointerPositions.size && !selectedId) previewLinks(id);
       });
@@ -594,6 +593,43 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
     }
     minimap.setAttribute('viewBox', `0 0 ${worldWidth} ${worldHeight}`);
     minimap.append(miniViewport);
+  }
+
+  let overview;
+  function arrangeFocus() {
+    if (!overview) overview = {points:new Map(positions), bands:new Map(nodeBands), width:worldWidth, height:worldHeight};
+    let chart = overview;
+    if (selectedId) {
+      const before = trace(selectedId,'before'), after = trace(selectedId,'after');
+      const ids = [...new Set([...before, ...after])];
+      const links = edges.filter(e => visibleKinds.has(e.kind) &&
+        ((before.has(e.from) && before.has(e.to)) || (after.has(e.from) && after.has(e.to))));
+      chart = layoutComponent(ids, {id:selectedId, before, after, links,
+        width:viewport.clientWidth || 900, height:viewport.clientHeight || 500});
+    }
+    positions.clear();
+    nodeBands.clear();
+    const pad = selectedId ? 30 : 0;
+    worldWidth = chart.width + (selectedId ? 20 : 0);
+    worldHeight = chart.height + 2*pad;
+    for (const [id,element] of nodeElements) {
+      const point = chart.points.get(id), mini = miniElements.get(id);
+      element.style.display = mini.style.display = point ? '' : 'none';
+      if (!point) continue;
+      const x = point.x+pad, y = point.y+pad;
+      positions.set(id,{x,y});
+      const band = chart.bands.get(id);
+      if (band) nodeBands.set(id,selectedId ? {left:band.left+pad,right:band.right+pad,top:pad,bottom:pad+chart.height,rank:band.rank} : band);
+      element.setAttribute('transform',`translate(${x} ${y})`);
+      mini.setAttribute('x',x);
+      mini.setAttribute('y',y);
+    }
+    edgeElements.forEach(({edge,element},index) => {
+      const show = positions.has(edge.from) && positions.has(edge.to) && (!selectedId || element.dataset.path);
+      element.style.display = show ? '' : 'none';
+      if (show) element.setAttribute('d',edgePath(edge,index));
+    });
+    minimap.setAttribute('viewBox',`0 0 ${worldWidth} ${worldHeight}`);
   }
 
   function applyTransform() {
@@ -614,7 +650,7 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
     miniViewport.setAttribute('y', y);
     miniViewport.setAttribute('width', Math.max(0, right - x));
     miniViewport.setAttribute('height', Math.max(0, bottom - y));
-    root.classList.toggle('sg-tiny', zoom < .35);
+
   }
 
   let zoomFrame = 0;
@@ -630,37 +666,40 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
     const found = ids ? [...ids].filter(id => positions.has(id)).map(id => positions.get(id)) : [...positions.values()];
     if (!found.length) return;
     const minX = Math.min(...found.map(point => point.x));
-    const minY = Math.min(...found.map(point => point.y)) - (!ids && dense ? 94 : 0);
+    const minY = Math.min(...found.map(point => point.y)) - (!selectedId && !ids && dense ? 94 : 0);
     const maxX = Math.max(...found.map(point => point.x + nodeWidth));
     const maxY = Math.max(...found.map(point => point.y + nodeHeight));
-    zoom = Math.max(.035, Math.min(1, (viewportWidth - 72) / (maxX - minX), (viewportHeight - 72) / (maxY - minY)));
+    zoom = selectedId
+      ? Math.max(.035, Math.min(1.6, (viewportWidth-16)/worldWidth, (viewportHeight-16)/worldHeight))
+      : Math.max(.035, Math.min(1, (viewportWidth - 72) / (maxX - minX), (viewportHeight - 72) / (maxY - minY)));
     translateX = (viewportWidth - (maxX - minX) * zoom) / 2 - minX * zoom;
     translateY = (viewportHeight - (maxY - minY) * zoom) / 2 - minY * zoom;
     fitted = true;
     applyTransform();
   }
 
+  let anchorX, anchorY, lastFrame;
+  function zoomStep(now) {
+    const blend = 1 - Math.exp(-Math.max(1, now-lastFrame)/32);
+    lastFrame = now;
+    const done = Math.abs(Math.log(targetZoom/zoom)) < .001;
+    scaleAt(done ? targetZoom/zoom : (targetZoom/zoom)**blend, anchorX, anchorY);
+    zoomFrame = done ? 0 : requestAnimationFrame(zoomStep);
+  }
   function zoomAt(factor, x = viewportWidth / 2, y = viewportHeight / 2) {
-    const base = zoomFrame ? targetZoom : zoom;
-    stopZoom();
-    targetZoom = Math.min(2.6, Math.max(.035, base * factor));
+    anchorX=x; anchorY=y;
+    targetZoom = Math.min(4, Math.max(.035, (zoomFrame ? targetZoom : zoom) * factor));
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      stopZoom();
       scaleAt(targetZoom / zoom, x, y);
-      return;
+    } else if (!zoomFrame) {
+      lastFrame = performance.now()-8;
+      zoomFrame = requestAnimationFrame(zoomStep);
     }
-    const start = performance.now();
-    const initial = zoom;
-    function step(now) {
-      const progress = Math.min(1, Math.max(0, (now-start) / 145));
-      const next = initial + (targetZoom-initial) * (1 - (1-progress)**3);
-      scaleAt(next / zoom, x, y);
-      zoomFrame = progress < 1 ? requestAnimationFrame(step) : 0;
-    }
-    zoomFrame = requestAnimationFrame(step);
   }
 
   function scaleAt(factor, x, y) {
-    const next = Math.min(2.6, Math.max(.035, zoom * factor));
+    const next = Math.min(4, Math.max(.035, zoom * factor));
     translateX = x - (x - translateX) * next / zoom;
     translateY = y - (y - translateY) * next / zoom;
     zoom = next;
@@ -699,7 +738,7 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
     if (expression.type === 'course') {
       const button = make('button', 'sg-condition-course', expression.code);
       button.type = 'button';
-      if (nodes.has(expression.code)) listen(button, 'click', () => selectNode(expression.code, {center: true}));
+      if (nodes.has(expression.code)) listen(button, 'click', () => selectNode(expression.code));
       else listen(button, 'click', () => container.dispatchEvent(new CustomEvent('scheme-graph-course', {bubbles: true, detail: {code: expression.code}})));
       return button;
     }
@@ -836,20 +875,10 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
       element.classList.toggle('sg-edge-selected', Boolean(selectedId) && active);
     }
     status.textContent = selectedId ? selectedId + ' · ' + related.size + ' ' + words.linked : nodes.size + ' ' + words.courses + ' · ' + edges.length + ' ' + words.relations;
-    if (clearing && !options.restore) { resize(false); fitView(); }
-    if (selectedId && !options.center && !options.restore) {
+    if (selectedId || clearing) {
+      arrangeFocus();
       resize(false);
-      fitView(related);
-    }
-    if (options.center && selectedId) {
-      requestAnimationFrame(() => {
-        resize(false);
-        const position = positions.get(selectedId);
-        zoom = Math.max(.75, Math.min(1.1, zoom));
-        translateX = viewportWidth / 2 - (position.x + nodeWidth / 2) * zoom;
-        translateY = viewportHeight / 2 - (position.y + nodeHeight / 2) * zoom;
-        applyTransform();
-      });
+      if (!options.restore) fitView();
     }
   }
 
@@ -863,6 +892,9 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
       panel.hidden = true;
       focusPill.hidden = true;
       for (const element of nodeElements.values()) element.setAttribute('aria-pressed', 'false');
+      arrangeFocus();
+      resize(false);
+      fitView();
     }
     const matches = tokens.length ? [...nodes.keys()].filter(id => tokens.every(token => searchIndex.get(id).includes(token))) : [];
     const found = new Set(matches);
@@ -891,7 +923,7 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
       const button = make('button', 'sg-search-result');
       button.type = 'button';
       button.append(make('strong', '', id), make('span', '', nodeTitle(nodes.get(id))));
-      listen(button, 'click', () => selectNode(id, {center: true}));
+      listen(button, 'click', () => selectNode(id));
       results.append(button);
     }
     if (matches.length && matches.length <= 12) fitView(matches);
@@ -906,7 +938,10 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
     viewportWidth = width;
     viewportHeight = height;
     svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
-    if (!fitted) {
+    if (selectedId && refit && (width !== oldWidth || height !== oldHeight)) {
+      arrangeFocus();
+      fitView();
+    } else if (!fitted) {
       fitView();
     } else if (refit && oldWidth && Math.abs(width - oldWidth) > oldWidth * .3) fitView();
     else {
@@ -923,7 +958,7 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
     fullButton.title = expanded ? words.collapse : words.expand;
     fullButton.setAttribute('aria-label', fullButton.title);
     fullButton.setAttribute('aria-pressed', String(expanded));
-    requestAnimationFrame(() => resize(false));
+    requestAnimationFrame(() => resize());
     if (!expanded) expandedReturnFocus?.focus({preventScroll: true});
   }
 
@@ -967,8 +1002,8 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
   listen(viewport, 'keydown', event => {
     if (event.target === search || event.target.closest('button, input')) return;
     if (['+', '=', '-', '0', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Escape'].includes(event.key)) event.preventDefault();
-    if (event.key === '+' || event.key === '=') zoomAt(1.6);
-    if (event.key === '-') zoomAt(1 / 1.6);
+    if (event.key === '+' || event.key === '=') zoomAt(1.85);
+    if (event.key === '-') zoomAt(1 / 1.85);
     if (event.key === '0') fitView();
     if (event.key === 'ArrowLeft') translateX += 70;
     if (event.key === 'ArrowRight') translateX -= 70;
@@ -985,7 +1020,7 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
       translateX -= event.deltaX;
       applyTransform();
     } else {
-      zoomAt(Math.exp(-event.deltaY * (event.deltaMode === 1 ? .105 : event.ctrlKey ? .012 : .0042)), event.clientX - rect.left, event.clientY - rect.top);
+      zoomAt(Math.exp(-event.deltaY * (event.deltaMode === 1 ? .18 : event.deltaMode === 2 ? .75 : event.ctrlKey ? .021 : .0068)), event.clientX - rect.left, event.clientY - rect.top);
     }
   }, {passive: false});
   function pointerGesture() {
@@ -1015,7 +1050,7 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
     if (Math.abs(deltaX) + Math.abs(deltaY) > 1 || pointerPositions.size > 1) suppressClick = true;
     translateX += deltaX;
     translateY += deltaY;
-    if (before.distance) scaleAt((after.distance / before.distance) ** 1.2, after.x, after.y);
+    if (before.distance) scaleAt((after.distance / before.distance) ** 1.45, after.x, after.y);
     else applyTransform();
   });
   listen(viewport, 'pointerup', event => {
@@ -1059,7 +1094,7 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
   const api = {
     snapshot() {
       return {selectedId, all:allLinks.getAttribute('aria-pressed') === 'true', mini:miniToggle.getAttribute('aria-pressed') === 'true', query:search.value, kinds:[...visibleKinds], expanded:root.classList.contains('sg-expanded'),
-        zoom:zoomFrame ? targetZoom : zoom, x:translateX, y:translateY};
+        zoom:zoom, x:translateX, y:translateY};
     },
     restore(state) {
       if (!state) return;
@@ -3236,7 +3271,7 @@ function renderDetail() {
     return;
   }
   const header = `<div class="detail-top">
-    <div class="detail-label"><span class="course-code">${e(course.code)}</span>${(course.credits_display ?? course.credits) == null ? '' : `<span class="credit-label">${e(course.credits_display ?? course.credits)} ${e(copy.credits)}</span>`}</div>
+    <div class="detail-label"><span class="course-code">${e(course.code)}</span>${(course.credits_display ?? course.credits) == null ? '' : `<span class="credit-label">${e(course.credits_display ?? course.credits)} ${e(copy.credits)}</span>`}${starButton(course.code)}</div>
     <div class="detail-name"><h2 id="detail-title" tabindex="-1">${e(localField(course, 'title'))}</h2>
       <div class="catalogue-actions">${courseActions(course, copy)}</div>
     </div>
@@ -3503,6 +3538,8 @@ detail.addEventListener('change', (event) => {
   $('#' + id)?.focus({ preventScroll: true });
 });
 detail.addEventListener('click', (event) => {
+  const star = event.target.closest('[data-star]');
+  if (star) return toggleFavorite(star);
   const instructor = event.target.closest('[data-instructor]');
   if (instructor) { openInstructor(instructor.dataset.instructor); return; }
   const courseLink = event.target.closest('[data-course-link]');
@@ -3575,8 +3612,15 @@ function toggleFavorite(button) {
   if (favorites.has(code)) favorites.delete(code);
   else favorites.add(code);
   writeLocal(favoritesKey, [...favorites]);
-  const star = list.querySelector(`[data-star="${CSS.escape(code)}"]`);
-  if (star) star.outerHTML = starButton(code);
+  for (const container of [list,detail]) {
+    const star = container.querySelector(`[data-star="${CSS.escape(code)}"]`);
+    if (!star) continue;
+    const active = favorites.has(code);
+    const label = (active ? words().unstar : words().star) + ' ' + code;
+    star.setAttribute('aria-pressed',String(active));
+    star.setAttribute('aria-label',label);
+    star.title = label;
+  }
   renderFavorites();
   recordAction();
 }
