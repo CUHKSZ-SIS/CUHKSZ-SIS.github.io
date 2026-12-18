@@ -728,6 +728,11 @@ dialog::backdrop { background: #17213b66; backdrop-filter: blur(7px); }
   .filters-panel .filter-card { padding-left: .38rem; font-size: .78rem; }
 }
 #transcript-open { margin: 0 1rem .3rem; align-self: start; font-size: .82rem; padding: .45rem .75rem; }
+.transcript-welcome #transcript-title { font-size:clamp(1.15rem, 3.4vw, 1.4rem); line-height:1.4; letter-spacing:normal; text-wrap:balance; }
+.transcript-welcome #transcript-title small { white-space:nowrap; font-size:.85em; }
+.transcript-welcome #transcript-close { flex:none; }
+.transcript-welcome .dialog-note { line-height:1.7; }
+.transcript-welcome .dialog-note strong { font-weight:750; color:var(--purple); }
 #transcript-dialog { width: min(43rem, 95vw); }
 #transcript-status { font-size: .9rem; margin: .8rem 0; }
 #transcript-list { display: grid; gap: .45rem; max-height: 46dvh; overflow: auto; overscroll-behavior: contain; }
