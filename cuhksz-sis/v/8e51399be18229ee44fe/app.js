@@ -160,6 +160,21 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
     }
     legend.append(item);
   }
+  const dense = edges.length > 45 || edges.length > nodes.size * 1.5;
+  const allLinks = make('button','sg-mode',zh ? '全部连线' : 'All links');
+  const miniToggle = make('button','sg-mode',zh ? '小地图' : 'Minimap');
+  const modes = make('div','sg-modes');
+  for (const button of [allLinks, miniToggle]) button.type = 'button';
+  modes.append(allLinks, miniToggle);
+  legend.append(modes);
+  function setModes(all, mini) {
+    root.classList.toggle('sg-on-demand', !all);
+    allLinks.setAttribute('aria-pressed', String(all));
+    miniToggle.setAttribute('aria-pressed', String(mini));
+    minimap.style.display = mini ? 'block' : 'none';
+  }
+  listen(allLinks, 'click', () => setModes(allLinks.getAttribute('aria-pressed') !== 'true', miniToggle.getAttribute('aria-pressed') === 'true'));
+  listen(miniToggle, 'click', () => setModes(allLinks.getAttribute('aria-pressed') === 'true', miniToggle.getAttribute('aria-pressed') !== 'true'));
   const body = make('div', 'sg-body');
   const viewport = make('div', 'sg-viewport');
   viewport.tabIndex = 0;
@@ -183,20 +198,21 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
   focusPill.type = 'button';
   focusPill.hidden = true;
   listen(focusPill, 'click', () => selectNode(null));
+  setModes(!dense, false);
   viewport.append(svg, results, focusPill, minimap);
   const panel = make('aside', 'sg-details');
   panel.hidden = true;
   panel.setAttribute('aria-label', words.details);
   body.append(viewport, panel);
   const footer = make('div', 'sg-footer');
-  footer.append(make('span', 'sg-gesture-hint', words.hint), make('span', 'sg-note', words.note));
+  footer.append(make('span', 'sg-gesture-hint', (zh ? '悬停查看直接关联 · 点击查看完整路径 · 滚轮缩放 · 拖动平移' : 'Hover for direct links · Select a course for its paths · Scroll to zoom · Drag to pan')), make('span', 'sg-note', words.note));
   root.append(toolbar, legend, body, footer);
   container.replaceChildren(root);
 
   const nodeWidth = 218;
   const nodeHeight = 100;
-  const layerGap = 100;
-  const rowGap = 30;
+  const layerGap = 124;
+  const rowGap = 38;
   const positions = new Map();
   const nodeBands = new Map();
   let worldWidth = 500;
@@ -240,15 +256,25 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
     const standalone = groups.filter(group => group.length === 1 && !incoming.get(group[0]).length && !outgoing.get(group[0]).length).flat();
     standalone.sort((a, b) => collator.compare(a, b));
     const charts = connected.map(layoutComponent);
+    const showLayers = dense && charts.length && new Set([...charts[0].bands.values()].map(b=>b.rank)).size > 1;
     const targetWidth = Math.max(4 * (nodeWidth + layerGap) - layerGap, ...charts.map(chart => chart.width));
     let x = 32;
-    let y = 72;
+    let y = showLayers ? 116 : 72;
     let shelfHeight = 0;
     for (const chart of charts) {
       if (x > 32 && x + chart.width > targetWidth + 32) {
         x = 32;
         y += shelfHeight + 80;
         shelfHeight = 0;
+      }
+      if (showLayers && chart === charts[0]) {
+        const levels = new Map([...chart.bands.values()].map(b => [b.rank,b]));
+        for (const [rank,band] of levels) {
+          const center = x + (band.left + band.right)/2;
+          const title = (zh ? '第 ' + (rank+1) + ' 层' : 'Layer ' + (rank+1));
+          world.insertBefore(makeSVG('text',{class:'sg-layer-label',x:center,y:y-66,'text-anchor':'middle'},title), edgeLayer);
+          world.insertBefore(makeSVG('rect',{class:'sg-layer-band',x:x+band.left-16,y:y-18,width:band.right-band.left+32,height:chart.height+36,rx:28}),edgeLayer);
+        }
       }
       for (const [id, point] of chart.points) {
         positions.set(id, {x: x + point.x, y: y + point.y});
@@ -348,33 +374,70 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
       columns.get(rank).push(id);
     }
     const orderedColumns = [...columns].sort(([a], [b]) => a - b).map(([, members]) => members.sort(collator.compare));
-    for (let pass = 0; pass < 4; pass++) {
-      const forward = pass % 2 === 0;
-      const iteration = forward ? orderedColumns : [...orderedColumns].reverse();
-      const order = new Map(orderedColumns.flatMap(column => column.map((id, index) => [id, index])));
-      for (const column of iteration) {
-        const score = id => {
-          const refs = (forward ? incoming.get(id) : outgoing.get(id)).filter(edge => edge.kind === 'prerequisite' && !edge.uncertain)
-            .map(edge => forward ? edge.from : edge.to).filter(other => included.has(other) && rankById.get(other) !== rankById.get(id));
-          return refs.length ? refs.reduce((sum, other) => sum + order.get(other), 0) / refs.length : order.get(id);
-        };
-        column.sort((a, b) => score(a) - score(b) || collator.compare(a, b));
-      }
+    // Sweep in both directions and keep the ordering with fewest crossings between ranks.
+    const order = new Map();
+    const indexColumn = col => col.forEach((id,i) => order.set(id,(i+.5)/col.length));
+    orderedColumns.forEach(indexColumn);
+    const pairs = new Map();
+    for (const id of ids) for (const edge of outgoing.get(id)) {
+      if (edge.uncertain || edge.kind !== 'prerequisite' || rankById.get(id) === rankById.get(edge.to)) continue;
+      const key = rankById.get(id) + ':' + rankById.get(edge.to);
+      if (!pairs.has(key)) pairs.set(key, []);
+      pairs.get(key).push(edge);
     }
+    function cost() {
+      let total = 0;
+      for (const links of pairs.values()) for (let i=0; i<links.length; i++) {
+        const a = links[i];
+        const x = order.get(a.from), y = order.get(a.to);
+        total += Math.abs(x-y) * .1;
+        for (let j=0; j<i; j++) {
+          const b = links[j];
+          if ((x-order.get(b.from))*(y-order.get(b.to)) < 0) total++;
+        }
+      }
+      return total;
+    }
+    let best = cost(), saved = orderedColumns.map(col=>col.slice());
+    for (let pass=0; pass<8; pass++) {
+      const forward = pass%2 === 0;
+      for (const col of forward ? orderedColumns : [...orderedColumns].reverse()) {
+        const scores = new Map();
+        for (const id of col) {
+          let sum = .15*order.get(id), weight = .15;
+          for (const edge of (forward ? incoming : outgoing).get(id)) {
+            const other = forward ? edge.from : edge.to;
+            if (edge.uncertain || rankById.get(id) === rankById.get(other)) continue;
+            const w = 1 / Math.abs(rankById.get(id)-rankById.get(other));
+            sum += w*order.get(other);
+            weight += w;
+          }
+          scores.set(id,sum/weight);
+        }
+        col.sort((a,b)=>scores.get(a)-scores.get(b));
+        indexColumn(col);
+      }
+      const current = cost();
+      if (current < best) { best=current; saved=orderedColumns.map(col=>col.slice()); }
+    }
+    orderedColumns.splice(0,orderedColumns.length,...saved);
     const points = new Map();
     const bands = new Map();
-    const maximumRows = 10;
-    const rowsInLayer = column => Math.min(maximumRows, column.length);
+    // Keep each rank compact and place neighbouring courses at similar heights.
+    const maximumRows = Math.max(5, Math.ceil(Math.sqrt(ids.length * .95)));
+    const span = column => Math.ceil(column.length / maximumRows);
+    const rowsInLayer = column => Math.ceil(column.length / span(column));
     const height = Math.max(...orderedColumns.map(rowsInLayer)) * (nodeHeight + rowGap) - rowGap;
     let left = 0;
     for (const [rank, column] of orderedColumns.entries()) {
       const rowCount = rowsInLayer(column);
-      const offsetY = (height - (rowCount * (nodeHeight + rowGap) - rowGap)) / 2;
+      const offsetY = Math.floor((height + rowGap - rowCount * (nodeHeight + rowGap)) / (2 * (nodeHeight + rowGap))) * (nodeHeight + rowGap);
+      const across = span(column);
       column.forEach((id, index) => points.set(id, {
-        x: left + Math.floor(index / maximumRows) * (nodeWidth + 28),
-        y: offsetY + index % maximumRows * (nodeHeight + rowGap),
+        x: left + index % across * (nodeWidth + 38),
+        y: offsetY + Math.floor(index / across) * (nodeHeight + rowGap),
       }));
-      const right = left + Math.ceil(column.length / maximumRows) * (nodeWidth + 28) - 28;
+      const right = left + across * (nodeWidth + 38) - 38;
       for (const id of column) bands.set(id, {left, right, rank});
       left = right + layerGap;
     }
@@ -405,6 +468,7 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
   }
 
   function roundPath(points) {
+    points = points.filter(([x,y],i) => !i || x !== points[i-1][0] || y !== points[i-1][1]);
     let path = 'M' + points[0].join(' ');
     for (let index = 1; index < points.length - 1; index++) {
       const a = points[index - 1];
@@ -432,6 +496,16 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
       return `M${from.x + nodeWidth - 30} ${from.y} C${from.x + nodeWidth - 30} ${from.y - 38},${from.x + nodeWidth + 36} ${from.y - 38},${from.x + nodeWidth + 36} ${from.y + 16} C${from.x + nodeWidth + 36} ${y1},${from.x + nodeWidth + 18} ${y1},${from.x + nodeWidth + 4} ${y1}`;
     }
     if (!fromBand || !toBand) return roundPath([[from.x + nodeWidth, y1], [to.x - 4, y2]]);
+    const start = from.x + nodeWidth;
+    const end = to.x - 5;
+    if (end > start && end-start <= layerGap && toBand.rank === fromBand.rank + 1) {
+      const bend = (end-start)*.52;
+      return `M${start} ${y1} C${start+bend} ${y1},${end-bend} ${y2},${end} ${y2}`;
+    }
+    if (fromBand.rank === toBand.rank && from.x === to.x) {
+      const lane = start + 13;
+      return roundPath([[start,y1],[lane,y1],[lane,y2],[start+3,y2]]);
+    }
     const sourceGapY = from.y + nodeHeight + rowGap / 2;
     const targetGapY = to.y - rowGap / 2;
     const exitX = fromBand.right + 22;
@@ -445,8 +519,21 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
       const middle = (exitX + enterX) / 2;
       return roundPath([...initial, [middle, sourceGapY], [middle, targetGapY], ...final]);
     }
-    const corridorY = Math.min(fromBand.top, toBand.top) - 20 - index % 4 * 7;
+    // All ranks share the same row grid. Cross skipped ranks in the nearest free gutter.
+    const corridorY = Math.round(((sourceGapY + targetGapY)/2 - fromBand.top + rowGap/2)/(nodeHeight+rowGap))*(nodeHeight+rowGap) + fromBand.top - rowGap/2 + (index % 3 - 1)*5;
     return roundPath([...initial, [exitX, corridorY], [enterX, corridorY], ...final]);
+  }
+
+  function previewLinks(id) {
+    if (selectedId || search.value.trim()) id = null;
+    root.classList.toggle('sg-preview', Boolean(id));
+    const neighbours = new Set([id]);
+    for (const {edge,element} of edgeElements) {
+      const direct = Boolean(id) && visibleKinds.has(edge.kind) && (edge.from === id || edge.to === id);
+      element.classList.toggle('sg-direct', direct);
+      if (direct) { neighbours.add(edge.from); neighbours.add(edge.to); }
+    }
+    for (const [key,element] of nodeElements) element.classList.toggle('sg-neighbour', Boolean(id) && neighbours.has(key));
   }
 
   function draw() {
@@ -493,6 +580,12 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
         mark.append(makeSVG('circle', {r: '9'}), makeSVG('text', {'text-anchor': 'middle', y: '4'}, '!'));
         group.append(mark);
       }
+      listen(group,'pointerenter',event => {
+        if (event.pointerType === 'mouse' && !pointerPositions.size && !selectedId) previewLinks(id);
+      });
+      listen(group,'pointerleave',() => { if (root.classList.contains('sg-preview')) previewLinks(null); });
+      listen(group,'focus',() => { if (!selectedId) previewLinks(id); });
+      listen(group,'blur',() => previewLinks(null));
       nodeLayer.append(group);
       nodeElements.set(id, group);
       const mini = makeSVG('rect', {class: 'sg-mini-node sg-mini-' + node.kind, x: position.x, y: position.y, width: nodeWidth, height: nodeHeight, rx: '15'});
@@ -537,7 +630,7 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
     const found = ids ? [...ids].filter(id => positions.has(id)).map(id => positions.get(id)) : [...positions.values()];
     if (!found.length) return;
     const minX = Math.min(...found.map(point => point.x));
-    const minY = Math.min(...found.map(point => point.y));
+    const minY = Math.min(...found.map(point => point.y)) - (!ids && dense ? 94 : 0);
     const maxX = Math.max(...found.map(point => point.x + nodeWidth));
     const maxY = Math.max(...found.map(point => point.y + nodeHeight));
     zoom = Math.max(.035, Math.min(1, (viewportWidth - 72) / (maxX - minX), (viewportHeight - 72) / (maxY - minY)));
@@ -707,9 +800,11 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
 
   function selectNode(id, options = {}) {
     if (id != null && !nodes.has(String(id))) return;
+    if (root.classList.contains('sg-preview')) previewLinks(null);
     const clearing = selectedId && id == null;
     selectedId = id == null ? null : String(id);
     root.classList.toggle('sg-has-selection', Boolean(selectedId));
+    allLinks.hidden = Boolean(selectedId);
     focusPill.hidden = !selectedId;
     panel.hidden = !selectedId;
     search.value = '';
@@ -735,6 +830,7 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
     for (const {edge, element} of edgeElements) {
       const path = direction(before.has(edge.from) && before.has(edge.to), after.has(edge.from) && after.has(edge.to));
       element.dataset.path = path;
+      element.classList.toggle('sg-adjacent', edge.from === selectedId || edge.to === selectedId);
       const active = !selectedId || Boolean(path);
       element.classList.toggle('sg-edge-muted', !active);
       element.classList.toggle('sg-edge-selected', Boolean(selectedId) && active);
@@ -758,10 +854,12 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
   }
 
   function updateSearch() {
+    if (root.classList.contains("sg-preview")) previewLinks(null);
     const tokens = search.value.normalize('NFKC').toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
     if (selectedId) {
       selectedId = null;
       root.classList.remove('sg-has-selection');
+      allLinks.hidden = false;
       panel.hidden = true;
       focusPill.hidden = true;
       for (const element of nodeElements.values()) element.setAttribute('aria-pressed', 'false');
@@ -960,12 +1058,13 @@ function renderSchemeGraph(container, graph, language = 'zh', accent) {
   observer.observe(viewport);
   const api = {
     snapshot() {
-      return {selectedId, query:search.value, kinds:[...visibleKinds], expanded:root.classList.contains('sg-expanded'),
+      return {selectedId, all:allLinks.getAttribute('aria-pressed') === 'true', mini:miniToggle.getAttribute('aria-pressed') === 'true', query:search.value, kinds:[...visibleKinds], expanded:root.classList.contains('sg-expanded'),
         zoom:zoomFrame ? targetZoom : zoom, x:translateX, y:translateY};
     },
     restore(state) {
       if (!state) return;
       stopZoom();
+      setModes(state.all ?? !dense, Boolean(state.mini));
       visibleKinds.clear();
       for (const kind of state.kinds) visibleKinds.add(kind);
       for (const button of legend.querySelectorAll('[data-edge-kind]')) button.setAttribute('aria-pressed',String(visibleKinds.has(button.dataset.edgeKind)));
@@ -2643,6 +2742,9 @@ $('#explore').addEventListener('click', event => {
 }, true);
 
 async function showScheme(program) {
+  // Keep the live button (and its listeners) outside content while replacing a scheme.
+  const membership = $('#scheme-membership');
+  $('#scheme-content').before(membership);
   schemeDialog.dataset.program = program.id;
   syncProgramAction();
   const requested = program.id;
@@ -2690,6 +2792,7 @@ async function showScheme(program) {
       link.addEventListener('click', () => openSchemeMap(program, rule));
       graphBar.append(link);
     }
+    graphBar.append(membership);
     const select = content.querySelector('select');
     const renderSections = () => {
       const visible = rule.groups.filter(group => !select?.value || !localField(group,'stream') || localField(group,'stream') === select.value);
