@@ -620,10 +620,9 @@ dialog::backdrop { background: #17213b66; backdrop-filter: blur(7px); }
 .scheme-actions .primary-button { flex: 1; }
 #scheme-dialog { width: min(52rem, 95vw); overscroll-behavior: contain; }
 #scheme-dialog .dialog-heading { position: sticky; top: -1.85rem; background: white; padding: .9rem 0; margin-bottom: .35rem; z-index: 1; }
+.scheme-meta .plain-button { display: inline-flex; align-items: center; justify-content: center; max-width: 100%; white-space: normal; text-align: center; line-height: 1.4; }
 .scheme-meta { color: var(--muted); justify-content: space-between; font-size: .88rem; }
-.scheme-notes { margin-top: 1rem; padding: .85rem 1rem; border-radius: 1rem; background: var(--pale); }
-.scheme-notes summary { color: var(--purple); font-weight: 600; cursor: pointer; }
-.scheme-notes div, .scheme-explanation { white-space: pre-line; overflow-wrap: anywhere; font-size: .9rem; line-height: 1.7; margin: .65rem 0; }
+.scheme-explanation { white-space: pre-line; overflow-wrap: anywhere; font-size: .9rem; line-height: 1.7; margin: .65rem 0; }
 .scheme-explanation { color: var(--muted); }
 .scheme-group { margin-bottom: 1.15rem; }
 .scheme-group h4 { margin: .6rem 0; font-weight: 650; }
@@ -631,7 +630,7 @@ dialog::backdrop { background: #17213b66; backdrop-filter: blur(7px); }
 .scheme-card { display: flex; justify-content: space-between; align-items: center; gap: .25rem; padding: .65rem .75rem; border: 1px solid var(--line); border-radius: 1rem; font-size: .91rem; }
 .scheme-card:has(.taken-toggle[aria-pressed=true]) { background: var(--pale); border-color: var(--accent-border); }
 .scheme-card .catalogue-actions { flex:none; margin:0; white-space:nowrap; }
-.scheme-card [data-scheme-course], .scheme-meta a { color: #265bb7; text-decoration: underline; text-underline-offset: .18em; background: transparent; border: none; padding: 0; font-weight: 600; }
+.scheme-card [data-scheme-course] { color: #265bb7; text-decoration: underline; text-underline-offset: .18em; background: transparent; border: none; padding: 0; font-weight: 600; }
 @media(max-width:43rem) { #scheme-dialog .dialog-heading { top: -1.35rem; } }
 .scheme-stream { display: flex; align-items: center; gap: .7rem; margin: 1rem 0; color: var(--muted); font-size: .9rem; }
 .scheme-stream select { flex: 1; min-width: 0; }
