@@ -1755,7 +1755,7 @@ const dictionaries = {
     pdfExclude: '我没修毕这门课', pdfInclude: '重新选中', pdfSaveError:'浏览器未能保存，请检查本地存储权限。', pdfDone:n=>`已新增 ${n} 门已修读课程`, pdfExisting:'已记录',
     programmeTip: '这是在模拟你的专业规划，可选多个主修辅修，可随时更换、清空，这只会影响到本网站的课程搜索界面展示的标签。',
     removeTaken: '移出已修读', zoomOut: '缩小', zoomIn: '放大', saveImage: '下载图片',
-    allStreams: '全部方向', streamFilter: '查看方向', minimum: '至少', major: '主修', minor: '辅修', clearChoice: '清空', fullRules: '完整修读规则与附注', needYear: '请选择入学年份以查看适用的修读计划。', noProgram: '尚未选择主修或辅修', pool: '必选组', chooseN: '选', schemeMissing: '课程目录暂未收录',
+    allStreams: '全部方向', streamFilter: '按方向筛选课程', minimum: '至少', major: '主修', minor: '辅修', clearChoice: '清空', needYear: '请选择入学年份以查看适用的修读计划。', noProgram: '尚未选择主修或辅修', pool: '必选组', chooseN: '选', schemeMissing: '课程目录暂未收录',
     nextTerm: '26-27 第二学期有课', addSection: '加入购物车', addedSection: '已加入', removeSection: '移出购物车', chooseSection: '选择班次',
     reviews: '课程评价', reviewBody: '写下你的修读体验', reviewPublic: '评价会匿名公开。请勿填写个人联系方式。',
     reviewSend: '发布评价', reviewEmpty: '暂无课程评价。', reviewPosted: '评价已发布。', visitorAnonymous: '匿名',
@@ -1792,7 +1792,7 @@ const dictionaries = {
     profile: '专业与届别', profileAction: '选择主辅修', program: '专业', cohort: '入学年份', chooseProgram: '请选择专业', chooseCohort: '请选择入学年份',
     saveProfile: '保存选择', localOnly: '专业、届别和已修读标记保存在此浏览器。',
     chooseProfile: '选择专业与届别', unpublished: '该专业与届别的官方培养规则尚未发布。',
-    rulesUnavailable: '专业列表暂时无法读取。', published: '已发布培养规则', ruleSource: '查看你的专业修读计划',
+    rulesUnavailable: '专业列表暂时无法读取。', published: '已发布培养规则', ruleSource: '查看Registry官方版PDF修读计划',
     cartAction: '加购物车', cartRemove: '移除购物车', takenAction: '已修读', notTaken: '未修读',
     timeCorrection: 'L01 时间由站主手动调整为周五 13:30–16:30。SIS 原文为 01:30–04:30，下午时段尚未经教务确认。',
     completionTip: '点击切换已修读和未修读。记录仅保存在当前浏览器中。',
@@ -1817,7 +1817,7 @@ const dictionaries = {
     pdfExclude: 'Not completed', pdfInclude: 'Select again', pdfSaveError:'Browser storage is unavailable.', pdfDone:n=>`Added ${n} completed courses`, pdfExisting:'Already saved',
     programmeTip: 'Plan multiple majors and minors here. Change or clear them at any time to update the labels in course search.',
     removeTaken: 'Remove from completed', zoomOut: 'Zoom out', zoomIn: 'Zoom in', saveImage: 'Download PNG',
-    allStreams: 'All streams', streamFilter: 'View stream', minimum: 'At least ', major: 'Major', minor: 'Minor', clearChoice: 'Clear', fullRules: 'Full requirements and notes', needYear: 'Choose your entry year to see the applicable requirements.', noProgram: 'No majors or minors selected', pool: 'Required pool', chooseN: 'Choose ', schemeMissing: 'Unavailable in the catalogue',
+    allStreams: 'All streams', streamFilter: 'Filter courses by stream', minimum: 'At least ', major: 'Major', minor: 'Minor', clearChoice: 'Clear', needYear: 'Choose your entry year to see the applicable requirements.', noProgram: 'No majors or minors selected', pool: 'Required pool', chooseN: 'Choose ', schemeMissing: 'Unavailable in the catalogue',
     nextTerm: 'Offered in 26-27 Term 2', addSection: 'Add to cart', addedSection: 'In cart', removeSection: 'Remove from cart', chooseSection: 'Select section',
     reviews: 'Course reviews', reviewBody: 'Share your experience', reviewPublic: 'Reviews are public and anonymous. Please omit personal contact details.',
     reviewSend: 'Post review', reviewEmpty: 'No reviews yet.', reviewPosted: 'Review posted.', visitorAnonymous: 'Anonymous',
@@ -1854,7 +1854,7 @@ const dictionaries = {
     profile: 'Programme & cohort', profileAction: 'Choose programmes', program: 'Programme', cohort: 'Entry year', chooseProgram: 'Choose a programme', chooseCohort: 'Choose entry year',
     saveProfile: 'Save selection', localOnly: 'Your programme, cohort, and completed courses are saved in this browser.',
     chooseProfile: 'Choose your programme & cohort', unpublished: 'Official requirements for this programme and cohort have not been published.',
-    rulesUnavailable: 'The programme list is temporarily unavailable.', published: 'Published programme requirements', ruleSource: 'Your Study Scheme',
+    rulesUnavailable: 'The programme list is temporarily unavailable.', published: 'Published programme requirements', ruleSource: 'View official Registry study plan (PDF)',
     cartAction: 'Add to cart', cartRemove: 'Remove', takenAction: 'Taken', notTaken: 'Not taken',
     timeCorrection: 'The site owner changed L01 from Friday 01:30–04:30 in SIS to 13:30–16:30. The afternoon time is unconfirmed.',
     completionTip: 'Click to switch between taken and not taken. Saved only in this browser.',
@@ -2464,7 +2464,7 @@ function officialLink(rule) {
   if (!rule?.source_url) return '';
   try {
     const url = new URL(rule.source_url);
-    return ['https:', 'http:'].includes(url.protocol) ? `<a href="${e(url.href)}" target="_blank" rel="noopener noreferrer">${e(words().ruleSource)}</a>` : '';
+    return ['https:', 'http:'].includes(url.protocol) ? `<a class="plain-button" href="${e(url.href)}" target="_blank" rel="noopener noreferrer">${e(words().ruleSource)}</a>` : '';
   } catch { return ''; }
 }
 
@@ -2624,8 +2624,7 @@ async function showScheme(program) {
     const total = minimum ? ' · ' + copy.minimum + minimum + ' ' + copy.credits : '';
     content.innerHTML = `<div class="scheme-meta"><strong>${e(copy.cohort)} · ${profile.entry_year}${e(total)}</strong>${officialLink(rule)}</div>
       ${summary ? `<p class="scheme-explanation">${e(summary)}</p>` : ''}
-      ${notes ? `<details class="scheme-notes"><summary>${e(copy.fullRules)}</summary><div>${e(notes)}</div></details>` : ''}
-      ${streams.length ? `<label class="scheme-stream">${e(copy.streamFilter)}<select>
+      ${streams.length > 1 ? `<label class="scheme-stream">${e(copy.streamFilter)}<select>
         <option value="">${e(copy.allStreams)}</option>
         ${streams.map(stream => `<option>${e(stream)}</option>`).join('')}</select></label>` : ''}
       <div class="scheme-sections"></div>`;
@@ -3944,8 +3943,7 @@ function topDialog() {
 function dialogSnapshot(dialog) {
   switch (dialog.id) {
     case 'scheme-dialog':
-      return {programs: [...(profile?.program_ids || [])], stream: dialog.querySelector('.scheme-stream select')?.value || '',
-        notes: Boolean(dialog.querySelector('details')?.open), completed: [...completed]};
+      return {programs: [...(profile?.program_ids || [])], stream: dialog.querySelector('.scheme-stream select')?.value || '', completed: [...completed]};
     case 'profile-dialog':
       return [...programSelect.querySelectorAll('input:checked')].map(input => input.value);
     case 'year-dialog': return cohortSelect.value;
@@ -3994,8 +3992,6 @@ function restoreDialog(dialog, state) {
         select.value = state.stream;
         select.dispatchEvent(new Event('change'));
       }
-      const notes = dialog.querySelector('details');
-      if (notes) notes.open = state.notes;
       completed.clear();
       for (const code of state.completed) completed.add(code);
       writeLocal(completedKey, state.completed);
