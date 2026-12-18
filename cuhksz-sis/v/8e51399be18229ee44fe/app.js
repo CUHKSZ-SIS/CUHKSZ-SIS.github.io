@@ -1773,7 +1773,7 @@ const dictionaries = {
     completionFilter: '修读情况', allCourses: '全部课程', completed: '已修读', remaining: '未修读',
     requirementFilter: '课程种类', general: '非专业课', allGeneral: '全部非专业课', ge: '通识', cec: 'CEC', english: '英语', other: '其他', allRequirements: '全部要求', required: '必修', elective: '选修',
     requiredCourse: '专业必修课', electiveCourse: '专业选修课', offeringFilter: '开课历史', offered: '曾开过课', neverOffered: '从未开过课',
-    numberFilter: '课程编号范围',
+    numberFilter: '课程编号范围', undergraduateRange: '本科课', graduateRange: '研究生课',
     sort: '排序', codeAsc: '课号升序', codeDesc: '课号降序', nameAsc: '课程名升序', nameDesc: '课程名降序',
     recent: '最近开课优先', termCount: '开课学期数优先', creditsAsc: '学分升序', creditsDesc: '学分降序',
     selectCoursePrompt: '请选择课程查看课程详情和开课记录',
@@ -1835,7 +1835,7 @@ const dictionaries = {
     completionFilter: 'Completion', allCourses: 'All courses', completed: 'Completed', remaining: 'Not completed',
     requirementFilter: 'Course type', general: 'Non-major', allGeneral: 'All non-major courses', ge: 'General education', cec: 'CEC', english: 'English', other: 'Other', allRequirements: 'All requirements', required: 'Required', elective: 'Elective',
     requiredCourse: 'Required', electiveCourse: 'Elective', offeringFilter: 'Offering history', offered: 'Previously offered', neverOffered: 'Never offered',
-    numberFilter: 'Course number range',
+    numberFilter: 'Course number range', undergraduateRange: 'Undergrad', graduateRange: 'Graduate',
     sort: 'Sort by', codeAsc: 'Course code ascending', codeDesc: 'Course code descending', nameAsc: 'Course title A–Z', nameDesc: 'Course title Z–A',
     recent: 'Latest offering', termCount: 'Most terms offered', creditsAsc: 'Credits ascending', creditsDesc: 'Credits descending',
     selectCoursePrompt: 'Select a course to view its details and offering history.',
@@ -1886,6 +1886,22 @@ const teacherSort = $('#teacher-sort');
 let searchDisplay = 'courses';
 const codeMin = $('#code-min');
 const codeMax = $('#code-max');
+const rangePresets = [['0','4999','0–4999','undergraduateRange'],['5000','','5000+','graduateRange']].map(([low, high, label, key]) => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'filter-card range-preset';
+  button.setAttribute('aria-controls','course-list');
+  button.innerHTML = `<span>${label}</span><span data-copy="${key}"></span>`;
+  codeMin.closest('.range-card').before(button);
+  button.addEventListener('click', () => {
+    const clear = button.getAttribute('aria-pressed') === 'true';
+    codeMin.value = clear ? '' : low;
+    codeMax.value = clear ? '' : high;
+    refreshFilters();
+  });
+  return {button, low, high};
+});
+
 const filterCards = $('#filter-cards');
 const filters = { completion: '', requirement: '', offering: 'offered', eligibility: [] };
 let profilePrompted = false;
@@ -2758,6 +2774,9 @@ function renderList() {
   const invalidBounds = !codeMin.validity.valid || !codeMax.validity.valid;
   const reversed = minimum > maximum;
   const invalidRange = invalidBounds || reversed;
+  for (const {button, low, high} of rangePresets) {
+    button.setAttribute('aria-pressed', String(!invalidRange && codeMin.value === low && codeMax.value === high));
+  }
   $('#range-error').hidden = !invalidRange;
   $('#range-error').textContent = invalidBounds ? copy.invalidNumber : copy.rangeError;
   codeMin.setAttribute('aria-invalid', String(!codeMin.validity.valid || reversed));
