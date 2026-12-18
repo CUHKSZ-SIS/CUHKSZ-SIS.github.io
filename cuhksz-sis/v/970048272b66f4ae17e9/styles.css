@@ -302,7 +302,7 @@ input[type=checkbox] { appearance: none; display: inline-grid; place-content: ce
 input[type=checkbox]:checked { border-color: var(--purple); background: var(--purple); }
 input[type=checkbox]:checked::after { content: "✓"; color: white; font-size: .9rem; font-weight: 750; line-height: 1; }
 .is-completed .course-code { color: #3c786f; }
-.course-tags { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .25rem; }
+.course-tags { display: flex; align-items: flex-start; flex-wrap: wrap; gap: .3rem; margin-top: .25rem; }
 .requirement-tag { display: inline-block; border-radius: .7rem; padding: .18rem .5rem; font-size: .875rem; font-weight: 600; line-height: 1.35; }
 .requirement-tag.required { background: #ffeded; color: #a63138; }
 .requirement-tag.elective { background: #e7f1ff; color: #235fa3; }
