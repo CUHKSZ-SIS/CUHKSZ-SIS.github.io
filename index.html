@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Search CUHK-Shenzhen courses, course outlines and historical class meetings.">
   <title>CUHKSZ SIS</title>
-  <link rel="stylesheet" href="./v/e5471cf823be548b344b/styles.css?v=e39b1c8e23ae">
-  <script type="module" src="./v/e5471cf823be548b344b/app.js?v=b93f283a17a5"></script>
+  <link rel="stylesheet" href="./v/23c00775c6fb11820e1f/styles.css?v=2fa8ff413e3e">
+  <script type="module" src="./v/23c00775c6fb11820e1f/app.js?v=03b47b79c23e"></script>
 </head>
 <body>
   <a class="skip" href="#catalogue" data-copy="skip">前往课程目录</a>
@@ -69,15 +69,18 @@
               <div class="filter-group-caption"><span data-copy="completionFilter">修读情况</span></div>
               <button class="filter-card" type="button" data-filter-group="completion" data-filter-value="completed" aria-pressed="false" aria-controls="course-list"><span data-copy="completed">已修读</span><span class="filter-check" aria-hidden="true">✓</span></button>
               <button class="filter-card" type="button" data-filter-group="completion" data-filter-value="remaining" aria-pressed="false" aria-controls="course-list"><span data-copy="remaining">未修读</span><span class="filter-check" aria-hidden="true">✓</span></button>
+              <button class="filter-card next-term safe-only" type="button" data-filter-group="conflicts" data-filter-value="hide" aria-pressed="true" aria-controls="course-list"><span data-copy="safeOnly">仅展示和已修课程不冲突的课</span><span class="filter-check" aria-hidden="true">✓</span></button>
             </div>
             <div class="filter-pair" role="group" data-label="requirementFilter" aria-label="课程种类">
               <div class="filter-group-caption"><span data-copy="requirementFilter">课程种类</span></div>
+              <button class="filter-card " type="button" data-filter-group="requirement" data-filter-value="school" aria-pressed="false" aria-controls="course-list"><span data-copy="schoolCourse">学院必修课</span><span class="filter-check" aria-hidden="true">✓</span></button>
               <button class="filter-card" type="button" data-filter-group="requirement" data-filter-value="required" aria-pressed="false" aria-controls="course-list"><span data-copy="requiredCourse">专业必修课</span><span class="filter-check" aria-hidden="true">✓</span></button>
               <button class="filter-card" type="button" data-filter-group="requirement" data-filter-value="elective" aria-pressed="false" aria-controls="course-list"><span data-copy="electiveCourse">专业选修课</span><span class="filter-check" aria-hidden="true">✓</span></button>
-              <button type="button" class="filter-card next-term" data-filter-group="requirement" data-filter-value="general" aria-pressed="false" aria-controls="course-list"><span data-copy="general">非专业课</span><span class="filter-check" aria-hidden="true">✓</span></button>
+              <button type="button" class="filter-card" data-filter-group="requirement" data-filter-value="general" aria-pressed="false" aria-controls="course-list"><span data-copy="general">大学核心课</span><span class="filter-check" aria-hidden="true">✓</span></button>
+              <button class="filter-card next-term" type="button" data-filter-group="requirement" data-filter-value="otherGeneral" aria-pressed="false" aria-controls="course-list"><span data-copy="otherGeneral">CEC / GEW</span><span class="filter-check" aria-hidden="true">✓</span></button>
               <select id="general-kind" class="next-term" data-label="general" hidden>
-                <option value="" data-copy="allGeneral">全部非专业课</option>
-                <option value="ge" data-copy="ge">通识</option><option value="cec">CEC</option>
+                <option value="" data-copy="allGeneral">全部大学核心课</option>
+                <option value="ge" data-copy="ge">通识</option>
                 <option value="english" data-copy="english">英语</option><option value="other" data-copy="other">其他</option>
               </select>
             </div>
